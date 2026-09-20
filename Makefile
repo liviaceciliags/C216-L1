@@ -13,3 +13,20 @@ install:
 
 run:
 	cd backend && poetry run uvicorn main:app --reload --port $(PORT)
+
+.PHONY: up down build logs ps
+
+up:
+	docker compose up -d
+
+down:
+	docker compose down
+
+build:
+	docker compose build
+
+logs:
+	docker compose logs -f
+
+ps:
+	docker compose ps
