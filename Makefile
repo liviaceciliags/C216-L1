@@ -30,3 +30,8 @@ logs:
 
 ps:
 	docker compose ps
+
+.PHONY: help install run test up down build logs ps
+
+test:
+	cd backend && poetry run pytest -v
