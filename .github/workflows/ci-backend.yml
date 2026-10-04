@@ -1,0 +1,35 @@
+name: CI Backend
+
+on:
+  push:
+  pull_request:
+    branches: [ "main", "aulas" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    defaults:
+      run:
+        working-directory: ./backend
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install Poetry
+      run: curl -sSL https://install.python-poetry.org | python3 -
+
+    - name: Install dependencies
+      run: poetry install --no-interaction
+
+    - name: Run unit tests
+      run: poetry run pytest tests/unit -v
+
+    - name: Run integration tests
+      run: poetry run pytest tests/integration -v
