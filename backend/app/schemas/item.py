@@ -29,4 +29,6 @@ class ItemUpdate(BaseModel):
 
 
 class ItemRead(ItemCreate):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int

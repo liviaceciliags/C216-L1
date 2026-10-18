@@ -1,5 +1,4 @@
-from threading import Lock
-
+from app.repositories.item import ItemRepository
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 
 
@@ -8,52 +7,39 @@ class ItemNotFoundError(Exception):
 
 
 class ItemService:
-    """Gerencia itens em memória; cada instância tem seu próprio estado."""
+    """Coordena as operações de itens através do repository."""
 
-    def __init__(self):
-        self._items: dict[int, ItemRead] = {}
-        self._next_id = 1
-        self._lock = Lock()
+    def __init__(self, repository: ItemRepository):
+        self.repository = repository
 
-    def _find(self, item_id: int) -> ItemRead:
-        if item_id not in self._items:
+    def _find(self, item_id: int):
+        item = self.repository.get_item(item_id)
+        if item is None:
             raise ItemNotFoundError("Item não encontrado")
-        return self._items[item_id]
+        return item
 
     def list_items(self, offset: int = 0, limit: int = 10) -> list[ItemRead]:
-        with self._lock:
-            return [
-                item.model_copy(deep=True)
-                for item in list(self._items.values())[offset : offset + limit]
-            ]
+        return [
+            ItemRead.model_validate(item)
+            for item in self.repository.list_items(offset, limit)
+        ]
 
     def get_item(self, item_id: int) -> ItemRead:
-        with self._lock:
-            return self._find(item_id).model_copy(deep=True)
+        return ItemRead.model_validate(self._find(item_id))
 
     def create_item(self, data: ItemCreate) -> ItemRead:
-        with self._lock:
-            item = ItemRead(id=self._next_id, **data.model_dump())
-            self._items[item.id] = item
-            self._next_id += 1
-            return item.model_copy(deep=True)
+        item = self.repository.create_item(data.model_dump())
+        return ItemRead.model_validate(item)
 
     def replace_item(self, item_id: int, data: ItemCreate) -> ItemRead:
-        with self._lock:
-            self._find(item_id)
-            item = ItemRead(id=item_id, **data.model_dump())
-            self._items[item_id] = item
-            return item.model_copy(deep=True)
+        item = self.repository.update_item(self._find(item_id), data.model_dump())
+        return ItemRead.model_validate(item)
 
     def update_item(self, item_id: int, data: ItemUpdate) -> ItemRead:
-        with self._lock:
-            current = self._find(item_id).model_dump()
-            current.update(data.model_dump(exclude_unset=True))
-            item = ItemRead.model_validate(current)
-            self._items[item_id] = item
-            return item.model_copy(deep=True)
+        item = self.repository.update_item(
+            self._find(item_id), data.model_dump(exclude_unset=True)
+        )
+        return ItemRead.model_validate(item)
 
     def delete_item(self, item_id: int) -> None:
-        with self._lock:
-            self._find(item_id)
-            del self._items[item_id]
+        self.repository.delete_item(self._find(item_id))
