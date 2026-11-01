@@ -1,7 +1,8 @@
 import pytest
+from pydantic import ValidationError
+
 from app.schemas.item import ItemCreate, ItemUpdate
 from app.services.item import ItemNotFoundError
-from pydantic import ValidationError
 
 
 def test_create_and_get(service):

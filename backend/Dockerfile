@@ -12,6 +12,8 @@ RUN pip install --no-cache-dir poetry \
     && poetry install --only main --no-interaction --no-ansi
 
 COPY backend/app ./app
+COPY backend/alembic ./alembic
+COPY backend/alembic.ini ./alembic.ini
 
 EXPOSE 8000
 

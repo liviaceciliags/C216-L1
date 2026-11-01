@@ -1,27 +1,34 @@
 # C216-L1
 
-Projetos da disciplina C216 L1 - Sistemas Distribuídos.
+Projeto da disciplina C216 L1 - Sistemas Distribuídos.
 
-## Prática IV: Arquiteturas & APIs com FastAPI
+## Prática 5: PostgreSQL, SQLAlchemy e migrations
 
-API de itens organizada conforme `arquiteturas_backend_fastapi.md`, com os
-cinco métodos HTTP e separação entre testes unitários e de integração exigidos
-no enunciado da Prática IV.
+A API de itens da Prática IV agora persiste os dados no PostgreSQL. O contrato HTTP foi preservado, incluindo paginação, validações, PUT, PATCH e respostas de erro.
+
+```text
+Request -> Route -> Service -> Repository -> SQLAlchemy -> PostgreSQL
+```
 
 ```text
 backend/
 ├── app/
-│   ├── main.py              # Inicialização e registro das rotas
-│   ├── api/
-│   │   ├── dependencies.py  # Serviço associado à instância da aplicação
-│   │   ├── errors.py        # Conversão de erro de serviço em resposta HTTP
-│   │   └── routes/items.py  # Endpoints
-│   ├── schemas/item.py      # Contratos e validação Pydantic
-│   └── services/item.py     # Operações e armazenamento em memória
+│   ├── main.py              # Montagem e ciclo de vida da engine
+│   ├── api/                 # Rotas, dependências e respostas HTTP
+│   ├── core/config.py       # DATABASE_URL obtida do ambiente
+│   ├── database/            # Base declarativa, engine e sessão
+│   ├── models/item.py       # Modelo ORM: tabela items
+│   ├── repositories/item.py # Consultas e gravações com SQLAlchemy
+│   ├── schemas/item.py      # Contratos Pydantic
+│   └── services/item.py     # Operações do recurso
+├── alembic/
+│   ├── env.py
+│   ├── script.py.mako
+│   └── versions/0001_create_items.py
 ├── tests/
-│   ├── conftest.py          # Fixtures isoladas por teste
-│   ├── unit/               # Testes anteriores, serviço e modelos
-│   └── integration/        # API completa com TestClient
+│   ├── unit/                # Serviço com dublê, schemas e configuração
+│   └── integration/         # API, repository, migrations e persistência
+├── alembic.ini
 ├── Dockerfile
 ├── pyproject.toml
 └── poetry.lock
@@ -29,118 +36,159 @@ backend/
 
 ### Decisões de implementação
 
-- **Camadas:** `main.py` apenas monta a aplicação. O router recebe HTTP,
-  os schemas validam os contratos e o serviço executa as operações. Essa
-  separação permite testar o serviço sem fazer requisições HTTP.
-- **Recurso:** itens com `id`, `name` e `description`, seguindo o exemplo da
-  referência. Não há domínio anterior implementado no backend.
-- **Armazenamento:** dados em memória, separados por instância da aplicação.
-  Eles são perdidos ao reiniciar e não são compartilhados entre processos.
-  Execute com um worker. PostgreSQL permanece no Compose para a evolução
-  de persistência prevista nas próximas aulas; a API ainda não usa o banco.
-- **Validação:** nome obrigatório, sem espaços nas extremidades, com 1 a 100
-  caracteres; descrição opcional com até 500 caracteres. Campos desconhecidos
-  são rejeitados. ID deve ser positivo, offset não negativo e limit entre 1 e 100.
-- **Atualizações:** PUT substitui o item e limpa a descrição quando omitida;
-  PATCH altera apenas os campos enviados. `description: null` apaga a descrição,
-  `name: null` é inválido e o corpo de PATCH precisa conter ao menos um campo.
-- **Respostas:** criação retorna 201, exclusão 204 sem corpo, item inexistente
-  404 e dados inválidos 422. A camada HTTP converte o erro do serviço em 404.
-- **Testes/CI:** os cinco testes anteriores da Prática III foram preservados
-  em `tests/unit/test_main.py`. A suíte de integração usa TestClient, com nova
-  aplicação por teste para evitar vazamento de estado. O CI executa ambas as
-  pastas em etapas separadas a cada push e nos PRs para `main` ou `aulas`.
-- **Execução:** Makefile e Dockerfile usam `app.main:app`. O CMD do Dockerfile
-  foi corrigido para uma instrução JSON válida em uma única linha.
+- **ORM e schemas separados:** o modelo Item define a tabela e os schemas Pydantic definem a entrada e a saída HTTP. `from_attributes` converte atributos do ORM para o contrato de resposta.
+- **Repository:** concentra consultas, ordenação por ID, paginação e gravações. O serviço passa a utilizar esse repository em vez de um dicionário.
+- **Sessões:** uma sessão por requisição, encerrada ao final. As gravações fazem commit e exceções provocam rollback. A engine é descartada no encerramento da aplicação.
+- **Banco:** PostgreSQL 16 no Compose, com volume nomeado e healthcheck. A URL vem do ambiente e usa `db` dentro da rede dos containers.
+- **Migrations:** a revisão `0001` cria `items`, com chave primária e restrições de tamanho. A aplicação não usa `create_all`. O serviço `migrate` aplica as migrations antes de iniciar a API.
+- **Contrato preservado:** POST retorna 201, DELETE 204 sem corpo, recurso inexistente 404 e entrada inválida 422. PUT substitui o item e limpa a descrição omitida. PATCH mantém campos omitidos, aceita `description: null` e rejeita corpo vazio ou `name: null`.
+- **Testes:** os testes anteriores foram preservados. Testes unitários usam um dublê de repository. Testes de integração aplicam a migration antes de exercitar a API. O CI utiliza PostgreSQL real; localmente, sem servidor, a mesma suíte usa um arquivo SQLite temporário por teste.
 
-### Executar localmente
+### Executar com Docker Compose
 
-Requisitos: Python 3.12+ e Poetry. Na raiz do projeto:
-
-```bash
-make install
-make run
-```
-
-Sem Make (por exemplo, no PowerShell):
+Requisitos: Docker Desktop em execução, com suporte a containers Linux. Na raiz:
 
 ```powershell
-cd backend
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose ps -a
+docker compose logs migrate api
+```
+
+Se `.env` já existir, ajuste os valores nele em vez de substituir sua configuração. As credenciais `POSTGRES_*` e `DATABASE_URL` devem se referir ao mesmo banco. O exemplo usa `app` como banco e usuário; escolha uma senha para seu ambiente.
+
+```env
+POSTGRES_DB=app
+POSTGRES_USER=app
+POSTGRES_PASSWORD=change-me
+POSTGRES_PORT=5432
+DATABASE_URL=postgresql+psycopg://app:change-me@db:5432/app
+```
+
+O fluxo é `db saudável -> migrate concluído -> api`. O container `migrate` terminar com código 0 é esperado. Os dados ficam no volume `postgres_data` e sobrevivem a reinícios da API.
+
+- Swagger: <http://localhost:8000/docs>
+- OpenAPI: <http://localhost:8000/openapi.json>
+
+Para encerrar sem apagar dados: `docker compose down`. Alterar usuário/senha no `.env` não altera credenciais de um banco já inicializado.
+
+### Executar a API fora do Docker
+
+Requisitos: Python 3.12+, Poetry e PostgreSQL disponível. Para usar o banco do Compose, execute `docker compose up -d db` na raiz. A porta publicada fica restrita a `127.0.0.1`.
+
+Dentro de `backend`, use `localhost` em vez de `db`:
+
+```powershell
 poetry install
+$env:DATABASE_URL = "postgresql+psycopg://app:change-me@localhost:5432/app"
+poetry run alembic upgrade head
 poetry run uvicorn app.main:app --reload --port 8000
 ```
 
-Abra a documentação interativa em <http://localhost:8000/docs>.
-O contrato OpenAPI fica em <http://localhost:8000/openapi.json>.
+Fora do Compose, exporte `DATABASE_URL` no terminal; a API não carrega `.env` automaticamente. Ajuste senha e porta aos valores escolhidos. Senhas com caracteres reservados de URL precisam de codificação percentual.
 
 ### Endpoints
 
 | Método | Caminho | Comportamento |
 | --- | --- | --- |
-| GET | `/items?offset=0&limit=10` | Lista itens com paginação |
+| GET | `/items?offset=0&limit=10` | Lista itens ordenados por ID |
 | GET | `/items/{item_id}` | Consulta um item |
-| POST | `/items` | Cria um item |
+| POST | `/items` | Cria e persiste um item |
 | PUT | `/items/{item_id}` | Substitui um item |
-| PATCH | `/items/{item_id}` | Atualiza campos enviados |
+| PATCH | `/items/{item_id}` | Atualiza os campos enviados |
 | DELETE | `/items/{item_id}` | Remove um item |
 
-Exemplo de corpo para POST ou PUT:
+Nome: 1 a 100 caracteres após remover espaços das extremidades. Descrição opcional com até 500 caracteres. ID positivo; offset >= 0; limit entre 1 e 100.
+
+Exemplo de POST ou PUT:
 
 ```json
-{"name": "Livro", "description": "Sistemas Distribuídos"}
+{"name": "Notebook", "description": "Sistemas Distribuídos"}
 ```
 
-No Swagger, use **Try it out** para criar um item, consulte o ID retornado,
-altere-o com PUT/PATCH e remova-o com DELETE.
+### Validar persistência após reiniciar
 
-### Testes automatizados
-
-```bash
-make test
-make test-unit
-make test-integration
-```
-
-Alternativa sem Make, dentro de `backend`:
+Com os containers em execução, na raiz:
 
 ```powershell
+$item = Invoke-RestMethod -Method Post -Uri http://localhost:8000/items -ContentType application/json -Body '{"name":"Notebook","description":"Persistência"}'
+Invoke-RestMethod -Uri "http://localhost:8000/items/$($item.id)"
+docker compose restart api
+# Aguarde a API voltar a responder antes da próxima consulta.
+Invoke-RestMethod -Uri "http://localhost:8000/items/$($item.id)"
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM items;"'
+```
+
+O mesmo ID deve continuar disponível após o reinício. A suíte automatizada também verifica persistência entre duas instâncias independentes da aplicação.
+
+### Migrations
+
+Dentro de `backend`, com `DATABASE_URL` exportada:
+
+```powershell
+poetry run alembic revision --autogenerate -m "descricao da alteracao"
+# Revise o arquivo gerado antes de aplicar.
+poetry run alembic upgrade head
+poetry run alembic current
+poetry run alembic history
+poetry run alembic check
+```
+
+No Docker, `docker compose run --rm migrate` aplica migrations. Para consultar a revisão, use `docker compose run --rm migrate alembic current`. Downgrade deve ser planejado: reverter a migration inicial remove a tabela e seus dados.
+
+### Testes, formatação e lint
+
+Dentro de `backend`:
+
+```powershell
+poetry run ruff check app tests alembic
+poetry run ruff format --check app tests alembic
 poetry run pytest -v
 poetry run pytest tests/unit -v
 poetry run pytest tests/integration -v
 ```
 
-A suíte cobre os seis endpoints, dados válidos e inválidos, itens inexistentes,
-paginação, diferenças entre PUT e PATCH, exclusão, documentação e OpenAPI.
-O workflow está em `.github/workflows/ci-backend.yml`.
+Sem `TEST_DATABASE_URL`, os testes de integração usam SQLite em arquivos temporários e criam a estrutura via Alembic. Isso valida a persistência local, mas não substitui os testes contra PostgreSQL.
 
-### Docker Compose
+Para testar PostgreSQL, exporte uma URL de banco destinado a testes:
 
-Copie `.env.example` para `.env` e execute na raiz:
-
-```bash
-make build
-make up
-make logs
-make ps
-make down
+```powershell
+$env:TEST_DATABASE_URL = "postgresql+psycopg://app:change-me@localhost:5432/app"
+poetry run pytest tests/integration -v
 ```
 
-Sem Make: `docker compose up --build -d` e `docker compose down`.
-A API fica disponível na porta 8000.
+Cada teste cria e remove seu próprio schema `test_<identificador>`, usando `search_path`. O usuário precisa de permissão para criar schemas. Tabelas existentes nos demais schemas não são alteradas.
 
-### Entrega prevista no enunciado
+O CI sobe PostgreSQL 16 e executa lint, formatação, testes unitários, todos os testes de integração contra PostgreSQL e a verificação das migrations.
 
-A entrega acadêmica prevê branch `pratica-4` baseada em `aulas` e PR para
-`aulas`, com título `[C216 L1] [Prática 4] Entrega do Relatório da Prática 4`,
-labels, autoria e `MatheusNetto1` como reviewer em todas as etapas de review.
-O corpo do PR deve explicar as decisões de implementação e o CI deve passar
-em cada etapa. O merge depende da aprovação do professor; depois, o link
-do PR deve ser enviado pelo aluno no Teams.
+### Comandos Make
+
+Com GNU Make instalado, execute na raiz:
+
+| Comando | Ação |
+| --- | --- |
+| `make install` | Instala dependências com Poetry |
+| `make format` | Organiza imports e formata o código |
+| `make lint` | Verifica estilo e formatação |
+| `make test` | Executa toda a suíte |
+| `make test-unit` | Executa apenas testes unitários |
+| `make test-integration` | Executa apenas integração |
+| `make up-build` | Constrói e inicia os serviços |
+| `make logs-api` | Acompanha logs da API |
+| `make db-upgrade` | Aplica migrations na DATABASE_URL exportada |
+| `make db-migration msg="alteracao"` | Gera migration para revisão |
+| `make db-current` | Mostra a revisão aplicada |
+| `make db-history` | Mostra o histórico |
+
+`make up`, `down`, `build`, `logs`, `ps` e `run` continuam disponíveis.
+
+### Entrega
+
+Branch `pratica-5`, criada a partir de `aulas` atualizada pelo remoto. O PR deve ter `aulas` como base e seguir o modelo de entrega da disciplina, com decisões de implementação, labels e revisão de `MatheusNetto1`.
 
 ### Referências
 
-- Enunciados das Práticas I, II, III e IV fornecidos junto à atividade.
-- `arquiteturas_backend_fastapi.md` fornecido junto à atividade.
-- [FastAPI: organização com APIRouter](https://fastapi.tiangolo.com/tutorial/bigger-applications/).
-- [FastAPI: testes com TestClient](https://fastapi.tiangolo.com/tutorial/testing/).
-- [FastAPI: atualizações parciais](https://fastapi.tiangolo.com/tutorial/body-updates/).
+- Material fornecido: `postgresql-sqlalchemy-migrations.md`.
+- [SQLAlchemy: sessões e transações](https://docs.sqlalchemy.org/en/20/orm/session_basics.html).
+- [Alembic: receitas](https://alembic.sqlalchemy.org/en/latest/cookbook.html).
+- [Docker Compose: ordem de inicialização](https://docs.docker.com/compose/how-tos/startup-order/).
