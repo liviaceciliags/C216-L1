@@ -192,3 +192,34 @@ Branch `pratica-5`, criada a partir de `aulas` atualizada pelo remoto. O PR deve
 - [SQLAlchemy: sessões e transações](https://docs.sqlalchemy.org/en/20/orm/session_basics.html).
 - [Alembic: receitas](https://alembic.sqlalchemy.org/en/latest/cookbook.html).
 - [Docker Compose: ordem de inicialização](https://docs.docker.com/compose/how-tos/startup-order/).
+
+## Prática 6 — Frontend independente
+
+O diretório `frontend/` contém um gerenciador de itens em JavaScript, React e Tailwind CSS. Os dados ficam no estado do App e são perdidos ao recarregar. Não há chamadas HTTP ao backend nem persistência local nesta etapa.
+
+Requisitos: Node.js 22.12+ e npm. Dentro de `frontend`:
+
+```bash
+npm ci
+npm run dev
+```
+
+Abra http://localhost:5173. Para verificar a entrega:
+
+```bash
+npm run check
+npm run test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+`ItemForm` controla o formulário; `ItemList` apresenta os itens; `validation.js` concentra a validação pura. O nome é obrigatório, com no máximo 100 caracteres após remover espaços nas extremidades. A descrição é opcional. IDs estáveis são gerados com `crypto.randomUUID()`.
+
+A interface tem rótulos associados aos campos, erros anunciados com `role="alert"`, foco visível e adaptação a telas pequenas. Tailwind v4 está integrado pelo plugin do Vite. Biome faz lint, formatação e organização de imports.
+
+Os testes ficam separados em `tests/unit`, `tests/integration` (Vitest + Testing Library) e `tests/e2e` (Playwright/Chromium). O Playwright inicia o Vite automaticamente. O CI tem um job de lint/formatação e um job de testes/build/E2E que depende do primeiro, conforme solicitado na aula.
+
+Na raiz, use os alvos `frontend-install`, `frontend-dev`, `frontend-lint`, `frontend-format`, `frontend-check`, `frontend-test`, `frontend-test-e2e` e `frontend-build` do Makefile. `make check-all` executa as verificações do backend e do frontend; requer também as dependências Python e Chromium instaladas.
+
+A branch da entrega é `pratica-6`, com base em `aulas`. Labels indicadas no material: `Frontend`, `Test` e `Prática 6`. Integração com a API e containerização ficam para a Prática 7.
