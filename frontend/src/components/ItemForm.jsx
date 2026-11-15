@@ -1,20 +1,32 @@
 import { useState } from "react";
 import { validateItem } from "../validation";
 
-export function ItemForm({ onAdd }) {
+export function ItemForm({ onAdd, disabled = false }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [errors, setErrors] = useState({});
 
-  function handleSubmit(event) {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (saving || disabled) return;
+    setSaveError("");
     const result = validateItem({ name, description });
     setErrors(result.errors);
     if (Object.keys(result.errors).length > 0) return;
 
-    onAdd(result.values);
-    setName("");
-    setDescription("");
+    setSaving(true);
+    try {
+      await onAdd(result.values);
+      setName("");
+      setDescription("");
+    } catch (error) {
+      setSaveError(error.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -53,11 +65,17 @@ export function ItemForm({ onAdd }) {
           className="w-full rounded border border-slate-300 p-3 focus:outline-2 focus:outline-blue-600"
         />
       </div>
+      {saveError && (
+        <p role="alert" className="text-red-700">
+          {saveError}
+        </p>
+      )}
       <button
+        disabled={saving || disabled}
         type="submit"
         className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 sm:w-auto"
       >
-        Adicionar
+        {saving ? "Salvando..." : "Adicionar"}
       </button>
     </form>
   );

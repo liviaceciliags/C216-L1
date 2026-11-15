@@ -104,4 +104,8 @@ frontend-test-e2e:
 frontend-build:
 	npm --prefix frontend run build
 
-check-all: lint test frontend-check frontend-test frontend-build frontend-test-e2e
+check-all: lint test frontend-check frontend-test frontend-build e2e
+
+.PHONY: e2e
+e2e:
+	node scripts/e2e.mjs

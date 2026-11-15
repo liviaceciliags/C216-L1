@@ -1,7 +1,12 @@
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.item import Item
+
+
+class DuplicateItemError(Exception):
+    pass
 
 
 class ItemRepository:
@@ -18,17 +23,29 @@ class ItemRepository:
     def create_item(self, values: dict) -> Item:
         item = Item(**values)
         self.session.add(item)
-        self.session.commit()
+        self._commit()
         self.session.refresh(item)
         return item
 
     def update_item(self, item: Item, values: dict) -> Item:
         for field, value in values.items():
             setattr(item, field, value)
-        self.session.commit()
+        self._commit()
         self.session.refresh(item)
         return item
 
     def delete_item(self, item: Item) -> None:
         self.session.delete(item)
-        self.session.commit()
+        self._commit()
+
+    def _commit(self):
+        try:
+            self.session.commit()
+        except IntegrityError as error:
+            self.session.rollback()
+            code = getattr(error.orig, "sqlstate", None)
+            if code == "23505" or "UNIQUE constraint failed: items.name" in str(
+                error.orig
+            ):
+                raise DuplicateItemError() from error
+            raise
