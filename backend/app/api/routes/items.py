@@ -12,6 +12,7 @@ ItemId = Annotated[int, Path(gt=0)]
 
 
 @router.get("", response_model=list[ItemRead])
+@router.get("/", response_model=list[ItemRead], include_in_schema=False)
 def list_items(
     service: Service,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -26,6 +27,12 @@ def get_item(item_id: ItemId, service: Service):
 
 
 @router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=ItemRead,
+    status_code=status.HTTP_201_CREATED,
+    include_in_schema=False,
+)
 def create_item(data: ItemCreate, service: Service):
     return service.create_item(data)
 

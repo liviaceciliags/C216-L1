@@ -81,7 +81,7 @@ def test_migrations_upgrade_downgrade_and_model_consistency(database_url):
             assert "items" in inspect(connection).get_table_names()
             assert (
                 connection.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0001"
+                == "0002"
             )
             command.check(config)
             connection.commit()

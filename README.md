@@ -1,5 +1,42 @@
 # C216-L1
 
+## Prática 7 — integração full-stack
+
+O React agora carrega e cadastra itens pela API FastAPI, com persistência no PostgreSQL. A interface apresenta carregamento, erros de conexão e erros de cadastro; os campos são preservados quando a gravação falha. GET e POST usam `/items/`, sem redirecionamento. As rotas anteriores permanecem compatíveis.
+
+### Execução atual
+
+Requisitos: Docker Desktop com engine Linux em execução; Node.js 22.12+ e npm para testes frontend; Python 3.12+, Poetry e GNU Make para os comandos locais.
+
+Copie `.env.example` para `.env` apenas se ele ainda não existir. Ajuste as credenciais e execute `make up-build`. O fluxo é banco saudável → migration concluída → API saudável → frontend saudável. O serviço de migration deve terminar com código 0.
+
+- Interface: http://localhost:5173
+- API: http://localhost:8000/docs
+- `make ps`, `make logs-api` e `make down` permitem inspecionar e encerrar a stack sem apagar os dados.
+- `docker compose run --rm migrate` reaplica migrations; `docker compose run --rm migrate alembic current` consulta a revisão.
+- `make db-upgrade` continua disponível para execução local, com `DATABASE_URL` exportada.
+
+`VITE_API_URL` deve apontar para a API acessível ao navegador (localhost:8000), enquanto `DATABASE_URL` usa `db:5432` dentro dos containers. `CORS_ORIGINS` contém origens explícitas separadas por vírgula. Se alterar as portas públicas, ajuste essas duas variáveis de frontend/CORS. Variáveis VITE são públicas e não devem conter segredos.
+
+A revisão Alembic `0002` torna o nome único, considerando letras maiúsculas e minúsculas distintas. A restrição também protege gravações concorrentes e atualizações. Duplicatas retornam 409 com mensagem legível. Se já houver nomes repetidos no banco da Prática 5, corrija-os antes de aplicar a migration; ela não apaga registros automaticamente.
+
+### Validação
+
+`make frontend-check`, `make frontend-test`, `make frontend-build` e `make test` executam verificações locais. Os testes de interface usam fetch mockado; o E2E usa serviços reais, sem mocks.
+
+Após instalar dependências e o Chromium (`cd frontend`, `npm ci`, `npx playwright install chromium`), execute `make e2e`. O script usa exclusivamente o projeto Compose `lab-e2e`, portas 8001/5174/5433 e volume próprio. Ao terminar, executa `down -v` nesse projeto, preservando o banco de desenvolvimento. Não utilize `lab-e2e` para armazenar dados pessoais. `make frontend-test-e2e` testa uma stack já iniciada usando `E2E_BASE_URL` (padrão http://localhost:5173).
+
+O E2E cadastra um nome único, confirma que o item permanece após recarregar e verifica o erro de duplicata. `make check-all` inclui backend, frontend e a stack E2E, exigindo Docker funcional. O workflow frontend mantém jobs separados e passa a executar `make e2e`.
+
+Para validação manual: cadastre um item, atualize a página e confira sua presença; tente repetir o nome e observe a mensagem. Nas ferramentas de rede do navegador, confira OPTIONS e POST e o cabeçalho `access-control-allow-origin`.
+
+A entrega desta atividade usa `pratica-7` com base em `aulas`. O projeto final é uma entrega separada e não faz parte dessas alterações.
+
+## Histórico das práticas anteriores
+
+As seções abaixo registram as etapas anteriores. Para executar a versão atual, utilize as instruções da Prática 7 acima; o frontend já não usa armazenamento apenas em memória.
+
+
 Projeto da disciplina C216 L1 - Sistemas Distribuídos.
 
 ## Prática 5: PostgreSQL, SQLAlchemy e migrations

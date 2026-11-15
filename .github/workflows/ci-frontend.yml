@@ -1,10 +1,10 @@
 name: CI - Frontend
 on:
   push:
-    branches: [main, aulas, pratica-6]
-    paths: ['frontend/**', '.github/workflows/ci-frontend.yml', 'Makefile']
+    branches: [main, aulas, pratica-7]
+    paths: ['frontend/**', 'backend/**', 'compose.yaml', 'scripts/**', '.github/workflows/ci-frontend.yml', 'Makefile']
   pull_request:
-    paths: ['frontend/**', '.github/workflows/ci-frontend.yml', 'Makefile']
+    paths: ['frontend/**', 'backend/**', 'compose.yaml', 'scripts/**', '.github/workflows/ci-frontend.yml', 'Makefile']
 jobs:
   quality:
     name: Biome - lint e formatação
@@ -39,7 +39,7 @@ jobs:
       - run: npm run test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: make -C .. e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
