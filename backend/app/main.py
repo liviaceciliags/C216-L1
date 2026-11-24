@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.orders import router as orders_router
 from app.api.routes.products import router as products_router
 from app.core.config import get_settings
 from app.core.errors import DomainError
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
 
     application.include_router(auth_router)
     application.include_router(products_router)
+    application.include_router(orders_router)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().allowed_origins,
