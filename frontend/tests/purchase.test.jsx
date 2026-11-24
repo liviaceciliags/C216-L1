@@ -20,14 +20,12 @@ const product = {
 };
 
 it("compra envia quantidade e idempotência, nunca preço do navegador", async () => {
-  const fetch = vi
-    .fn()
-    .mockImplementation(async (url) => ({
-      ok: true,
-      status: 200,
-      json: async () =>
-        url.endsWith("/auth/me") ? { id: 2, role: "customer" } : { id: 10 },
-    }));
+  const fetch = vi.fn().mockImplementation(async (url) => ({
+    ok: true,
+    status: 200,
+    json: async () =>
+      url.endsWith("/auth/me") ? { id: 2, role: "customer" } : { id: 10 },
+  }));
   vi.stubGlobal("fetch", fetch);
   render(
     <MemoryRouter>
