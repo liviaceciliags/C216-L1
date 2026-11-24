@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.orders import router as orders_router
 from app.api.routes.products import router as products_router
@@ -40,6 +41,7 @@ def create_app() -> FastAPI:
         return response
 
     application.include_router(auth_router)
+    application.include_router(admin_router)
     application.include_router(products_router)
     application.include_router(orders_router)
     application.add_middleware(
