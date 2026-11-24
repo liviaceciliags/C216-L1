@@ -83,3 +83,13 @@ def test_csrf_and_rate_limit(client):
     limiter = AuthLimiter()
     assert all(limiter.allow("ip") for _ in range(30))
     assert not limiter.allow("ip")
+
+
+def test_validation_does_not_echo_password(client):
+    response = client.post("/api/auth/register", json={"password": "private-input"})
+    assert response.status_code == 422
+    assert "private-input" not in response.text
+
+
+def test_ready_endpoint_checks_database(client):
+    assert client.get("/health/ready").json() == {"status": "ready"}

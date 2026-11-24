@@ -31,6 +31,10 @@ class OrderService:
         if previous:
             return self.repeated(previous, data)
         product = ProductRepository(self.db).get(data.product_id, lock=True)
+        # A concurrent request may have completed while this one waited for the product lock.
+        previous = self.repository.by_request(customer.id, str(data.request_key))
+        if previous:
+            return self.repeated(previous, data)
         if not product or not product.is_active:
             raise DomainError(404, "Produto não encontrado.")
         if not self.db.get(User, product.producer_id).is_active:

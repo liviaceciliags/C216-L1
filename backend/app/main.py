@@ -1,6 +1,10 @@
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
@@ -9,11 +13,17 @@ from app.api.routes.products import router as products_router
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.security import AuthLimiter
+from app.database import get_db
 
 
 def create_app() -> FastAPI:
     application = FastAPI(title="Feira da Terra", version="0.1.0")
     limiter = AuthLimiter()
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # Do not echo submitted passwords or other personal data in validation errors.
+        return JSONResponse(status_code=422, content={"detail": "Confira os campos preenchidos."})
 
     @application.exception_handler(DomainError)
     async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
@@ -55,6 +65,14 @@ def create_app() -> FastAPI:
     @application.get("/health", tags=["health"])
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/health/ready", tags=["health"])
+    def readiness(db: Session = Depends(get_db)):
+        try:
+            db.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            return JSONResponse(status_code=503, content={"status": "unavailable"})
+        return {"status": "ready"}
 
     return application
 
