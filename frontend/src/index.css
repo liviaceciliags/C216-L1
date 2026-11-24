@@ -544,7 +544,7 @@ p {
   align-items: center;
   gap: 10px;
 }
-.results-heading .field > span {
+.results-heading .field > :is(span, label) {
   font-size: 0.8rem;
   font-weight: 400;
 }
@@ -712,7 +712,7 @@ p {
   margin-bottom: 19px;
   min-width: 0;
 }
-.field > span {
+.field > :is(span, label) {
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -1397,7 +1397,7 @@ input[type="checkbox"] {
     flex-direction: column;
     margin-top: 24px;
   }
-  .results-heading .field > span {
+  .results-heading .field > :is(span, label) {
     display: none;
   }
   .results-heading select {
