@@ -1,0 +1,69 @@
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import require_role
+from app.database import get_db
+from app.models.user import User
+from app.schemas.product import ProductInput, ProductRead
+from app.services.products import ProductService
+
+router = APIRouter(prefix="/api/products", tags=["produtos"])
+
+
+@router.get("", response_model=list[ProductRead])
+def list_products(
+    search: str = Query("", max_length=100),
+    city: str = Query("", max_length=100),
+    state: str = Query("", max_length=2),
+    category: str = Query("", max_length=30),
+    delivery: bool | None = None,
+    producer_id: int | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(24, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    service = ProductService(db)
+    return [
+        service.read(product, name)
+        for product, name in service.repository.list(
+            search=search,
+            city=city,
+            state=state,
+            category=category,
+            delivery=delivery,
+            producer_id=producer_id,
+            offset=offset,
+            limit=limit,
+        )
+    ]
+
+
+@router.get("/{product_id}", response_model=ProductRead)
+def get_product(product_id: int, db: Session = Depends(get_db)):
+    return ProductService(db).get_public(product_id)
+
+
+@router.post("", response_model=ProductRead, status_code=201)
+def create_product(
+    data: ProductInput,
+    user: User = Depends(require_role("producer")),
+    db: Session = Depends(get_db),
+):
+    return ProductService(db).create(data, user)
+
+
+@router.patch("/{product_id}", response_model=ProductRead)
+def update_product(
+    product_id: int,
+    data: ProductInput,
+    user: User = Depends(require_role("producer")),
+    db: Session = Depends(get_db),
+):
+    return ProductService(db).update(product_id, data, user)
+
+
+@router.delete("/{product_id}", status_code=204)
+def delete_product(
+    product_id: int, user: User = Depends(require_role("producer")), db: Session = Depends(get_db)
+):
+    ProductService(db).delete(product_id, user)

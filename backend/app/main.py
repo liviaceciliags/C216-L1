@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.products import router as products_router
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.security import AuthLimiter
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
         return response
 
     application.include_router(auth_router)
+    application.include_router(products_router)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().allowed_origins,
