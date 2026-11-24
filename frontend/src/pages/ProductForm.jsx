@@ -1,0 +1,167 @@
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Feedback, Field, ResourceState, StateField } from "../components/UI";
+import { useAuth } from "../context/AuthContext";
+import { useResource } from "../hooks/useResource";
+import { categories } from "../lib/format";
+import { request } from "../services/api";
+
+export function EditProduct() {
+  const { id } = useParams();
+  const resource = useResource(`/products/${id}`);
+  return (
+    <ResourceState resource={resource}>
+      {resource.data && <ProductForm product={resource.data} />}
+    </ResourceState>
+  );
+}
+
+export function ProductForm({ product }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    const form = new FormData(event.currentTarget);
+    const values = {
+      ...Object.fromEntries(form),
+      stock: Number(form.get("stock")),
+      delivery_available: form.get("delivery_available") === "on",
+    };
+    try {
+      await request(product ? `/products/${product.id}` : "/products", {
+        method: product ? "PATCH" : "POST",
+        body: values,
+      });
+      navigate("/producer");
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="container narrow page">
+      <Link className="breadcrumb" to="/producer">
+        Meus produtos / {product ? "Editar" : "Novo anúncio"}
+      </Link>
+      <h1>{product ? "Editar produto" : "Compartilhe sua colheita"}</h1>
+      <p className="muted">
+        Informações claras ajudam seus clientes a escolher.
+      </p>
+      <form className="panel" onSubmit={save}>
+        <Feedback error={error} />
+        <Field
+          label="Nome do produto"
+          name="name"
+          defaultValue={product?.name}
+          required
+          minLength={2}
+          maxLength={100}
+        />
+        <label className="field">
+          <span>Descrição</span>
+          <textarea
+            name="description"
+            rows={4}
+            minLength={10}
+            maxLength={1000}
+            defaultValue={product?.description}
+            required
+          />
+        </label>
+        <div className="form-row">
+          <Field
+            label="Categoria"
+            name="category"
+            defaultValue={product?.category || "vegetables"}
+          >
+            {Object.entries(categories).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </Field>
+          <Field
+            label="Unidade"
+            name="unit"
+            defaultValue={product?.unit || "kg"}
+          >
+            {["kg", "unidade", "maço", "litro", "dúzia", "pote"].map((unit) => (
+              <option key={unit}>{unit}</option>
+            ))}
+          </Field>
+        </div>
+        <div className="form-row">
+          <Field
+            label="Preço por unidade (R$)"
+            name="price"
+            type="number"
+            min="0.01"
+            max="99999999"
+            step="0.01"
+            defaultValue={product?.price}
+            required
+          />
+          <Field
+            label="Estoque disponível"
+            name="stock"
+            type="number"
+            min="0"
+            max="1000000"
+            step="1"
+            defaultValue={product?.stock}
+            required
+          />
+        </div>
+        <div className="form-row">
+          <Field
+            label="Cidade do produto"
+            name="city"
+            defaultValue={product?.city || user.city}
+            required
+            minLength={2}
+            maxLength={100}
+          />
+          <StateField defaultValue={product?.state || user.state} />
+        </div>
+        <Field
+          label="Local de retirada"
+          name="pickup_address"
+          defaultValue={product?.pickup_address}
+          minLength={5}
+          maxLength={250}
+          placeholder="Endereço ou ponto de retirada"
+          required
+        />
+        <p className="muted small-copy">
+          O local de retirada ficará visível no anúncio. Informe um ponto
+          adequado para receber clientes.
+        </p>
+        <label className="check-field">
+          <input
+            type="checkbox"
+            name="delivery_available"
+            defaultChecked={product?.delivery_available || false}
+          />
+          <span>Disponibilizar entrega nesta cidade</span>
+        </label>
+        <div className="form-actions">
+          <button type="submit" className="button" disabled={busy}>
+            {busy
+              ? "Salvando…"
+              : product
+                ? "Salvar alterações"
+                : "Publicar produto"}
+          </button>
+          <Link className="button secondary" to="/producer">
+            Cancelar
+          </Link>
+        </div>
+      </form>
+    </div>
+  );
+}
