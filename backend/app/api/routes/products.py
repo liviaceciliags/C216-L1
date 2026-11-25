@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import require_role
 from app.database import get_db
 from app.models.user import User
+from app.repositories.reviews import ReviewRepository
 from app.schemas.product import ProductInput, ProductRead
 from app.services.products import ProductService
 
@@ -23,18 +24,19 @@ def list_products(
     db: Session = Depends(get_db),
 ):
     service = ProductService(db)
+    rows = service.repository.list(
+        search=search,
+        city=city,
+        state=state,
+        category=category,
+        delivery=delivery,
+        producer_id=producer_id,
+        offset=offset,
+        limit=limit,
+    )
+    summaries = ReviewRepository(db).summaries([product.id for product, _ in rows])
     return [
-        service.read(product, name)
-        for product, name in service.repository.list(
-            search=search,
-            city=city,
-            state=state,
-            category=category,
-            delivery=delivery,
-            producer_id=producer_id,
-            offset=offset,
-            limit=limit,
-        )
+        service.read(product, name, summaries.get(product.id, (None, 0))) for product, name in rows
     ]
 
 

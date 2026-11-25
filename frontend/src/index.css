@@ -1,5 +1,49 @@
 @import "tailwindcss";
 
+.rating-summary {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #80601a;
+  font-size: 0.85rem;
+  margin: 10px 0;
+}
+.product-reviews {
+  margin-top: 48px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.review-list {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+.review-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.review-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.review-heading p {
+  margin: 4px 0 0;
+}
+.review-comment,
+.order-review p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-form,
+.order-review {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 18px;
+}
+
 .payment-choices {
   border: 0;
   padding: 0;

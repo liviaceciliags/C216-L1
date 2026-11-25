@@ -37,4 +37,6 @@ class ProductRead(ProductInput):
     photo_url: str | None = None
     producer_photo_url: str | None = None
     payment_methods: list[PaymentMethod] = Field(default_factory=list)
+    average_rating: float | None = None
+    review_count: int = 0
     is_active: bool

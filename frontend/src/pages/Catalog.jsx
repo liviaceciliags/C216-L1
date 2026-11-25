@@ -13,6 +13,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import { Produce } from "../components/Produce";
 import { ProductPhoto } from "../components/ProductPhoto";
+import { RatingSummary } from "../components/Reviews";
 import { Empty, Field, Pagination, ResourceState } from "../components/UI";
 import { useResource } from "../hooks/useResource";
 import { categories, money } from "../lib/format";
@@ -47,6 +48,10 @@ export function ProductCard({ product }) {
           <Sprout size={14} />
           {product.producer_name}
         </p>
+        <RatingSummary
+          average={product.average_rating}
+          count={product.review_count}
+        />
         <p className="product-location">
           <MapPin size={14} />
           {product.city}, {product.state}
