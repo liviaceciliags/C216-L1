@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Produce } from "../components/Produce";
+import { ProductPhoto } from "../components/ProductPhoto";
 import { Empty, Field, Pagination, ResourceState } from "../components/UI";
 import { useResource } from "../hooks/useResource";
 import { categories, money } from "../lib/format";
@@ -32,7 +33,7 @@ export function ProductCard({ product }) {
         to={`/products/${product.id}`}
         aria-label={`Ver ${product.name}`}
       >
-        <Produce category={product.category} />
+        <ProductPhoto product={product} />
         <span className="picture-tag">
           {product.stock > 0 ? "Direto do produtor" : "Esgotado"}
         </span>

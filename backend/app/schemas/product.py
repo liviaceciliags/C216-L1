@@ -34,4 +34,6 @@ class ProductRead(ProductInput):
     id: int
     producer_id: int
     producer_name: str = ""
+    photo_url: str | None = None
+    producer_photo_url: str | None = None
     is_active: bool

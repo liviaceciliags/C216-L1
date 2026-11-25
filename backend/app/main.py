@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.orders import router as orders_router
+from app.api.routes.photos import router as photos_router
 from app.api.routes.products import router as products_router
 from app.core.config import get_settings
 from app.core.errors import DomainError
@@ -54,6 +55,7 @@ def create_app() -> FastAPI:
     application.include_router(admin_router)
     application.include_router(products_router)
     application.include_router(orders_router)
+    application.include_router(photos_router)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_settings().allowed_origins,

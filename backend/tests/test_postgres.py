@@ -65,7 +65,7 @@ def test_migrations_match_models_and_can_be_reapplied(postgres_engine):
     migrate(postgres_engine, "base", downgrade=True)
     migrate(postgres_engine, "head")
     with postgres_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "003"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "004"
 
 
 def setup_purchase(engine):

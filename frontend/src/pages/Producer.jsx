@@ -1,7 +1,7 @@
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Produce } from "../components/Produce";
+import { ProductPhoto } from "../components/ProductPhoto";
 import { Empty, Feedback, Pagination, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -50,7 +50,7 @@ export function Producer() {
             {resource.data.map((product) => (
               <article className="management-row" key={product.id}>
                 <div className={`management-picture ${product.category}`}>
-                  <Produce category={product.category} />
+                  <ProductPhoto product={product} />
                 </div>
                 <div className="management-info">
                   <h3>

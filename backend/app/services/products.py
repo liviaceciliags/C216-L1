@@ -16,6 +16,7 @@ class ProductService:
         result = ProductRead.model_validate(product)
         producer = self.db.get(User, product.producer_id)
         result.producer_name = producer_name or producer.name
+        result.producer_photo_url = producer.photo_url
         return result
 
     def get_public(self, product_id: int) -> ProductRead:
