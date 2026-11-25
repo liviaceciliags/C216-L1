@@ -228,7 +228,9 @@ test("foto de perfil capturada pela câmera persiste e pode ser removida", async
   await expect
     .poll(() => video.evaluate((element) => element.videoWidth))
     .toBeGreaterThan(0);
-  await page.getByRole("button", { name: "Capturar foto", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Capturar foto", exact: true })
+    .click();
   await expect(video).toHaveCount(0);
   await expect(
     page.getByRole("img", { name: "Prévia: Foto de perfil" }),
