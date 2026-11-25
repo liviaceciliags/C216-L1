@@ -53,3 +53,4 @@ class UserRead(BaseModel):
     state: str
     bio: str
     is_active: bool
+    photo_url: str | None = None

@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, LargeBinary, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -28,4 +28,12 @@ class Product(Base):
     pickup_address: Mapped[str] = mapped_column(String(250))
     delivery_available: Mapped[bool]
     is_active: Mapped[bool] = mapped_column(default=True)
+    photo_data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    photo_version: Mapped[str | None] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    @property
+    def photo_url(self) -> str | None:
+        return (
+            f"/api/products/{self.id}/photo?v={self.photo_version}" if self.photo_version else None
+        )

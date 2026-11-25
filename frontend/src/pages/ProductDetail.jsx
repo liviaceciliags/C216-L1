@@ -1,7 +1,7 @@
-import { MapPin, Sprout, Truck } from "lucide-react";
+import { MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Produce } from "../components/Produce";
+import { Avatar, ProductPhoto } from "../components/ProductPhoto";
 import { Feedback, Field, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -63,8 +63,8 @@ export function Purchase({ product }) {
   return (
     <div className="detail-layout">
       <div className={`detail-picture ${product.category}`}>
-        <Produce category={product.category} />
-        <span>Ilustração da categoria</span>
+        <ProductPhoto product={product} />
+        {!product.photo_url && <span>Ilustração da categoria</span>}
       </div>
       <div className="detail-copy">
         <span className="eyebrow">
@@ -73,9 +73,10 @@ export function Purchase({ product }) {
         <h1>{product.name}</h1>
         <p className="detail-description">{product.description}</p>
         <div className="producer-line">
-          <span className="avatar">
-            <Sprout />
-          </span>
+          <Avatar
+            photoUrl={product.producer_photo_url}
+            name={product.producer_name}
+          />
           <div>
             <strong>{product.producer_name}</strong>
             <span>

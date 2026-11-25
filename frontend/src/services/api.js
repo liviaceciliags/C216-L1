@@ -9,7 +9,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = "GET", body, signal } = {}) {
+export function mediaUrl(path) {
+  return path?.startsWith("/api/") ? `${baseUrl}${path}` : "";
+}
+
+export async function request(
+  path,
+  { method = "GET", body, signal, photo } = {},
+) {
   let response;
   try {
     response = await fetch(`${baseUrl}/api${path}`, {
@@ -17,10 +24,14 @@ export async function request(path, { method = "GET", body, signal } = {}) {
       credentials: "include",
       signal,
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": photo ? "application/octet-stream" : "application/json",
         "X-Requested-With": "FeiraDaTerra",
       },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      ...(photo
+        ? { body: photo }
+        : body !== undefined
+          ? { body: JSON.stringify(body) }
+          : {}),
     });
   } catch (error) {
     if (error.name === "AbortError") throw error;

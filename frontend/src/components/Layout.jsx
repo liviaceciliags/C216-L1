@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Avatar } from "./ProductPhoto";
 import { Feedback } from "./UI";
 
 export function Layout() {
@@ -69,8 +70,8 @@ export function Layout() {
                   <MapPin size={17} />
                   {user.city}, {user.state}
                 </span>
-                <Link className="avatar" to="/profile" aria-label="Meu perfil">
-                  {user.name.charAt(0)}
+                <Link to="/profile" aria-label="Meu perfil">
+                  <Avatar photoUrl={user.photo_url} name={user.name} />
                 </Link>
                 <button
                   type="button"

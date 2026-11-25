@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { PhotoPicker } from "../components/PhotoPicker";
+import { Avatar } from "../components/ProductPhoto";
 import { Feedback, Field, StateField } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { roles } from "../lib/format";
@@ -10,6 +12,7 @@ export function Profile() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [photo, setPhoto] = useState(undefined);
   async function save(event) {
     event.preventDefault();
     setBusy(true);
@@ -18,6 +21,22 @@ export function Profile() {
     const values = Object.fromEntries(new FormData(event.currentTarget));
     try {
       setUser(await request("/auth/me", { method: "PATCH", body: values }));
+      if (photo !== undefined) {
+        try {
+          setUser(
+            await request(
+              "/auth/me/photo",
+              photo === null ? { method: "DELETE" } : { method: "POST", photo },
+            ),
+          );
+          setPhoto(undefined);
+        } catch (failure) {
+          setError(
+            `Os dados do perfil foram salvos, mas a foto não. ${failure.message}`,
+          );
+          return;
+        }
+      }
       setSuccess("Perfil atualizado.");
     } catch (failure) {
       setError(failure.message);
@@ -30,7 +49,7 @@ export function Profile() {
       <span className="eyebrow">SEU CANTINHO NA FEIRA</span>
       <h1>Meu perfil</h1>
       <div className="profile-intro">
-        <span className="avatar large">{user.name.charAt(0)}</span>
+        <Avatar className="large" photoUrl={user.photo_url} name={user.name} />
         <div>
           <h2>{user.name}</h2>
           <p>
@@ -40,6 +59,15 @@ export function Profile() {
       </div>
       <form className="panel" onSubmit={save}>
         <Feedback error={error} success={success} />
+        <PhotoPicker
+          label="Foto de perfil"
+          currentUrl={user.photo_url}
+          value={photo}
+          onChange={setPhoto}
+          disabled={busy}
+          facing="user"
+        />
+        <p className="muted small-copy">Sua foto de perfil será pública.</p>
         <Field
           label="Nome completo"
           name="name"

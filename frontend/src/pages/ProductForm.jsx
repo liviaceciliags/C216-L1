@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { PhotoPicker } from "../components/PhotoPicker";
 import { Feedback, Field, ResourceState, StateField } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -21,6 +22,8 @@ export function ProductForm({ product }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [photo, setPhoto] = useState(undefined);
+  const [savedId, setSavedId] = useState(product?.id);
   async function save(event) {
     event.preventDefault();
     setBusy(true);
@@ -32,10 +35,27 @@ export function ProductForm({ product }) {
       delivery_available: form.get("delivery_available") === "on",
     };
     try {
-      await request(product ? `/products/${product.id}` : "/products", {
-        method: product ? "PATCH" : "POST",
-        body: values,
-      });
+      const saved = await request(
+        savedId ? `/products/${savedId}` : "/products",
+        {
+          method: savedId ? "PATCH" : "POST",
+          body: values,
+        },
+      );
+      setSavedId(saved.id);
+      if (photo !== undefined) {
+        try {
+          await request(
+            `/products/${saved.id}/photo`,
+            photo === null ? { method: "DELETE" } : { method: "POST", photo },
+          );
+        } catch (failure) {
+          setError(
+            `Os dados do produto foram salvos, mas a foto não. ${failure.message} Clique em salvar para tentar novamente.`,
+          );
+          return;
+        }
+      }
       navigate("/producer");
     } catch (failure) {
       setError(failure.message);
@@ -54,6 +74,13 @@ export function ProductForm({ product }) {
       </p>
       <form className="panel" onSubmit={save}>
         <Feedback error={error} />
+        <PhotoPicker
+          label="Foto do produto"
+          currentUrl={product?.photo_url}
+          value={photo}
+          onChange={setPhoto}
+          disabled={busy}
+        />
         <Field
           label="Nome do produto"
           name="name"
@@ -153,7 +180,7 @@ export function ProductForm({ product }) {
           <button type="submit" className="button" disabled={busy}>
             {busy
               ? "Salvando…"
-              : product
+              : savedId
                 ? "Salvar alterações"
                 : "Publicar produto"}
           </button>
