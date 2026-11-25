@@ -32,6 +32,10 @@ Cada incremento deve ser implementado, testado e commitado antes do próximo. Os
 7. `feat/interface-marketplace`: telas React integradas, acessíveis e responsivas; testes de componentes.
 8. `ci/integracao-fullstack`: Docker Compose, migrações, E2E isolado e GitHub Actions.
 9. `docs/guia-de-entrega`: reprodução, evidências de verificação e roteiro de vídeo.
+10. `feat/fotos-produtos-perfis`: foto anexada ou capturada, capa do anúncio e avatar.
+11. `feat/formas-pagamento`: cartão, Pix e dinheiro declarados pelo produtor.
+12. `feat/avaliacoes-compras`: avaliação verificada por pedido concluído e consulta pública.
+13. `test/incrementos-marketplace`: E2E dos incrementos e preservação de dados nas migrações.
 
 ## Escopo do MVP
 
@@ -39,7 +43,7 @@ O nome provisório é Feira da Terra. O visitante navega sem conta. No cadastro 
 
 O produtor confirma e prepara o pedido. Na retirada ele o conclui; na entrega um entregador da mesma cidade/UF assume e conclui o transporte. Pedidos guardam o nome/preço do produto e endereços da compra para preservar o histórico. Produtos com histórico são desativados, não removem pedidos. Cancelamento antes da preparação devolve estoque uma única vez.
 
-Fora deste MVP: carrinho com vários produtores, pagamento eletrônico, geolocalização, chat, avaliações, recuperação por e-mail e upload de fotos. Produtos usam ilustrações locais por categoria. Esses itens podem ser incrementos futuros.
+Fora deste MVP: carrinho com vários produtores, pagamento eletrônico, geolocalização, chat e recuperação por e-mail. Em incremento solicitado pela usuária, foram incluídos fotos de produtos/perfis, avaliações de compras concluídas e pagamentos aceitos pelo produtor. Produtos sem foto mantêm as ilustrações locais por categoria.
 
 ## Modelo de dados planejado
 
@@ -50,11 +54,15 @@ erDiagram
     USERS ||--o{ ORDERS : compra
     PRODUCTS ||--o{ ORDERS : origina
     USERS ||--o{ ORDERS : entrega
+    USERS ||--o{ PRODUCER_PAYMENT_METHODS : aceita
+    ORDERS ||--o| REVIEWS : recebe
 ```
 
 `users`: identificação, e-mail único normalizado, hash de senha, papel, cidade/UF, biografia e ativo. `sessions`: hash do token aleatório, usuário, expiração. `products`: produtor, nome, descrição, categoria, preço decimal, unidade, estoque inteiro, região, retirada, entrega e ativo. `orders`: cliente, produtor, produto, entregador opcional, quantidade, preço e nome congelados, modalidade, endereço, estado e datas.
 
 Restrições no banco: chaves estrangeiras, e-mail único, papéis/estados permitidos, preço positivo, quantidade positiva e estoque não negativo. Atualização de estoque deve ser atômica. Permissões dependem do usuário autenticado e da propriedade do recurso, nunca de um ID de usuário enviado pelo cliente.
+
+Incrementos: `users` e `products` recebem foto binária opcional com versão, carregada separadamente. `producer_payment_methods` usa chave composta de produtor e método, restrito a `card`, `pix` e `cash`. `reviews` usa o pedido como chave primária/estrangeira, nota entre 1 e 5, comentário e data; cliente e produto são obtidos do pedido. Migrações incrementais preservam os registros existentes. Fotos são validadas e recodificadas; avaliações exigem propriedade da compra e estado concluído no servidor.
 
 ## Segurança e convenções
 

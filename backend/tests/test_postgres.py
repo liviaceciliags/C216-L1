@@ -92,6 +92,29 @@ def setup_purchase(engine):
         return product.id, users[1].id, users[2].id
 
 
+def test_incremental_migrations_preserve_existing_marketplace(postgres_engine):
+    product_id, customer_id, _ = setup_purchase(postgres_engine)
+    with Session(postgres_engine) as db:
+        order = OrderService(db).create(
+            OrderInput(
+                product_id=product_id, quantity=1, fulfillment="pickup", request_key=uuid4()
+            ),
+            db.get(User, customer_id),
+        )
+        order_id = order.id
+    # This isolated schema now contains the same baseline data as a pre-increment installation.
+    migrate(postgres_engine, "003", downgrade=True)
+    migrate(postgres_engine, "head")
+    with Session(postgres_engine) as db:
+        product = db.get(Product, product_id)
+        assert product.name == PRODUCT["name"]
+        assert product.stock == 0
+        assert product.photo_url is None
+        assert db.get(User, customer_id).payment_methods == []
+        assert db.get(Order, order_id).review is None
+        assert db.get(Order, order_id).quantity == 1
+
+
 @pytest.mark.parametrize("same_request", [False, True])
 def test_concurrent_purchase_prevents_overselling(postgres_engine, same_request):
     product_id, first_id, second_id = setup_purchase(postgres_engine)

@@ -25,7 +25,7 @@ let status = 1;
 try {
   const up = run("docker", [...compose, "up", "--build", "-d", "--wait", "--wait-timeout", "180"]);
   if (up === 0) {
-    status = run(process.execPath, ["frontend/node_modules/@playwright/test/cli.js", "test", "--config", "frontend/playwright.config.js"]);
+    status = run(process.execPath, ["frontend/node_modules/@playwright/test/cli.js", "test", "--config", "frontend/playwright.config.js", ...process.argv.slice(2)]);
   }
   if (status !== 0) run("docker", [...compose, "logs", "--tail", "100"]);
 } finally {
