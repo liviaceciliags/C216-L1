@@ -7,7 +7,7 @@ from app.core.security import COOKIE_NAME, hash_token
 from app.database import get_db
 from app.models.user import User
 from app.repositories.users import UserRepository
-from app.schemas.user import LoginInput, ProfileInput, RegisterInput, UserRead
+from app.schemas.user import LoginInput, ProfileUpdate, RegisterInput, UserRead
 from app.services.auth import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["contas"])
@@ -51,6 +51,6 @@ def me(user: User = Depends(current_user)) -> User:
 
 @router.patch("/me", response_model=UserRead)
 def update_profile(
-    data: ProfileInput, user: User = Depends(current_user), db: Session = Depends(get_db)
+    data: ProfileUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)
 ) -> User:
     return AuthService(db).update_profile(user, data)

@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.schemas.user import STATES
+from app.schemas.user import STATES, PaymentMethod
 
 Category = Literal["vegetables", "fruits", "greens", "dairy", "pantry"]
 
@@ -36,4 +36,5 @@ class ProductRead(ProductInput):
     producer_name: str = ""
     photo_url: str | None = None
     producer_photo_url: str | None = None
+    payment_methods: list[PaymentMethod] = Field(default_factory=list)
     is_active: bool

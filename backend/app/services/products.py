@@ -17,6 +17,7 @@ class ProductService:
         producer = self.db.get(User, product.producer_id)
         result.producer_name = producer_name or producer.name
         result.producer_photo_url = producer.photo_url
+        result.payment_methods = producer.payment_methods
         return result
 
     def get_public(self, product_id: int) -> ProductRead:

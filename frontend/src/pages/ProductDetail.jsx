@@ -1,6 +1,7 @@
 import { MapPin, Truck } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { PaymentMethods } from "../components/PaymentMethods";
 import { Avatar, ProductPhoto } from "../components/ProductPhoto";
 import { Feedback, Field, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
@@ -159,6 +160,7 @@ export function Purchase({ product }) {
             Pagamento combinado com o produtor. Não há cobrança online nem frete
             cobrado pela plataforma neste MVP.
           </p>
+          <PaymentMethods methods={product.payment_methods} />
           {!user ? (
             <Link className="button full" to="/login">
               Entrar para comprar

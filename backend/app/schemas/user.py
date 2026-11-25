@@ -37,6 +37,13 @@ class RegisterInput(ProfileInput):
     role: Literal["customer", "producer", "courier"]
 
 
+PaymentMethod = Literal["card", "pix", "cash"]
+
+
+class ProfileUpdate(ProfileInput):
+    payment_methods: list[PaymentMethod] | None = Field(default=None, max_length=3)
+
+
 class LoginInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: EmailStr = Field(max_length=254)
@@ -54,3 +61,4 @@ class UserRead(BaseModel):
     bio: str
     is_active: bool
     photo_url: str | None = None
+    payment_methods: list[PaymentMethod] = Field(default_factory=list)
