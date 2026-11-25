@@ -7,12 +7,25 @@ Marketplace de agricultura local para C216 — Sistemas Distribuídos (2026.2). 
 | Perfil | Funcionalidades |
 | --- | --- |
 | Visitante | Catálogo público, busca por nome/cidade, categorias e filtro de entrega |
-| Cliente | Cadastro, login, perfil, compra, consulta e cancelamento antes do preparo |
-| Produtor | Perfil, CRUD de anúncios, estoque, confirmação/preparo e conclusão de retirada |
+| Cliente | Cadastro, login, foto de perfil, compra, consulta, cancelamento antes do preparo e avaliação de compras concluídas |
+| Produtor | Perfil com foto e pagamentos aceitos, CRUD de anúncios com foto, estoque, confirmação/preparo e conclusão de retirada |
 | Entregador | Perfil, entregas prontas na sua cidade/UF, atribuição e conclusão |
 | Administrador | Consulta, suspensão/reativação de contas e moderação de anúncios |
 
-Cada pedido contém um produto e uma quantidade. Na entrega, a cidade/UF do cliente deve coincidir com a do produto. O pagamento é combinado com o produtor: não há cobrança online, cartão ou taxa de frete calculada pela plataforma. O local de retirada é público; o endereço do cliente fica restrito aos envolvidos no pedido e ao administrador. As imagens são ilustrações de categorias, não fotos dos anúncios.
+Cada pedido contém um produto e uma quantidade. Na entrega, a cidade/UF do cliente deve coincidir com a do produto. O produtor informa se aceita cartão, Pix e/ou dinheiro; o pagamento é combinado diretamente com ele, sem processamento online ou taxa de frete calculada pela plataforma. O local de retirada é público; o endereço do cliente fica restrito aos envolvidos no pedido e ao administrador. Anúncios com foto usam a imagem enviada como capa; os demais mantêm a ilustração da categoria.
+
+## Fotos, avaliações e pagamentos aceitos
+
+- Em **Novo produto** ou **Editar produto**, escolha **Anexar foto** ou **Tirar foto**. Confira a prévia e salve. A foto aparece na feira, na lista do produtor e no detalhe do anúncio. É possível substituí-la, removê-la ou desfazer a seleção antes de salvar.
+- Em **Meu perfil**, todos os papéis podem adicionar/remover a foto de perfil. Ela é pública e aparece também no anúncio do produtor e nas avaliações do cliente.
+- A câmera só é solicitada ao clicar em **Tirar foto**, depende de permissão e de contexto seguro (HTTPS ou localhost). O navegador deve ter câmera disponível; em navegadores compatíveis sem acesso direto, o seletor nativo oferece a captura. Sempre é possível anexar um arquivo. A conexão local continua restrita ao computador; acesso pelo celular exige configurar hospedagem HTTPS e origens explicitamente.
+- Fotos aceitas: JPEG, PNG ou WebP estático, até 8 MB e 32 megapixels. A API valida o conteúdo, corrige orientação, redimensiona para até 1600 pixels e recodifica em JPEG sem metadados EXIF/GPS. O PostgreSQL armazena uma foto por produto/perfil; substituir/remover não acumula arquivos antigos. As imagens não são carregadas nas consultas de listagem.
+- Se os dados do formulário forem salvos e o envio da foto falhar, a tela informa o ocorrido e permite tentar novamente sem duplicar o produto.
+- Em **Meu perfil**, o produtor marca **Cartão**, **Pix** e/ou **Dinheiro**. A seleção aparece em todos os seus anúncios. Sem seleção, o cliente é orientado a combinar com o produtor. Nenhum dado de cartão ou chave Pix é solicitado.
+- Em **Meus pedidos**, o cliente pode **Avaliar compra** após o pedido chegar a **Concluído**. Uma nota inteira de 1 a 5 e um comentário opcional de até 1000 caracteres ficam vinculados à compra. Há uma avaliação por pedido, protegida também por chave primária no banco. Não é possível avaliar compra de outra pessoa, cancelada ou ainda em andamento.
+- A feira mostra média e quantidade de avaliações. O detalhe do produto lista comentários paginados, nota, primeiro nome e foto do cliente, identificando a compra verificada. E-mail, endereço e identificador do cliente não são publicados. Avaliações publicadas não possuem edição neste incremento.
+
+As migrações `004`–`006` acrescentam fotos, pagamentos aceitos e avaliações, sem apagar os cadastros, anúncios e pedidos existentes. Para atualizar uma instalação, execute `docker compose up --build -d --wait`; não remova o volume PostgreSQL.
 
 ## Tecnologias e organização
 
@@ -135,9 +148,9 @@ node scripts/e2e.mjs
 
 O último comando (`make e2e`) usa exclusivamente o projeto Compose `feira-e2e`, API em 8001, frontend em 5174 e volume próprio. Exercita Chromium → React → FastAPI → PostgreSQL sem mocks; ao terminar, remove apenas os recursos desse projeto de teste. Não utilize esse nome para dados de desenvolvimento. Relatórios: `frontend/playwright-report`.
 
-Testes comuns do backend usam SQLite em memória para isolamento. Com `TEST_DATABASE_URL`, três testes adicionais verificam migrações reais e concorrência PostgreSQL em schema aleatório, removido ao final. O CI fornece o PostgreSQL; SQLite não é utilizado pela aplicação entregue.
+Testes comuns do backend usam SQLite em memória para isolamento. Com `TEST_DATABASE_URL`, testes adicionais verificam migrações reais, preservação dos dados anteriores e concorrência PostgreSQL em schema aleatório, removido ao final. O CI fornece o PostgreSQL; SQLite não é utilizado pela aplicação entregue.
 
-Playwright cobre CRUD persistido após recarregar, compra/preparo/entrega com sessões separadas e layout mobile. Vitest/Testing Library cobrem carregamento, resultado vazio, conexão, login, cadastro, compra e ações de pedidos.
+Playwright cobre CRUD e fotos persistidos após recarregar, câmera com dispositivo simulado, pagamentos aceitos, compra/preparo/entrega, publicação e consulta de avaliações com sessões separadas e layout mobile. Vitest/Testing Library cobrem carregamento, resultado vazio, conexão, login, cadastro, compra, fotos, pagamentos e avaliações. A captura usa câmera simulada nos testes; nenhum teste acessa a câmera física do usuário.
 
 | Make | Finalidade |
 | --- | --- |
@@ -174,4 +187,4 @@ O aluno deve revisar e compreender a implementação e narrar sua própria demon
 
 ### Ambiente de validação
 
-Ruff, Biome, build e testes locais foram executados durante os incrementos. PostgreSQL e Docker Compose são validados no CI. Nesta máquina, o Docker Linux não iniciou porque `wsl --status` retornou `Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG`. Esse problema do ambiente precisa ser resolvido para usar o Compose localmente.
+Ruff, Biome, build e testes são executados durante os incrementos. PostgreSQL e Docker Compose são validados no CI e podem ser testados localmente. O problema inicial de instalação do WSL nesta máquina foi resolvido; banco, API e frontend iniciaram com estado saudável no Docker Desktop.
