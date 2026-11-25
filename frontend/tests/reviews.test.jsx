@@ -57,6 +57,7 @@ it("visitantes veem comentários como texto e nota da compra verificada", async 
       status: 200,
       json: async () => [
         {
+          id: 1,
           rating: 5,
           comment: '<script>alert("x")</script>',
           reviewer_name: "Maria",
