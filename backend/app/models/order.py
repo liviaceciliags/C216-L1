@@ -2,9 +2,10 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.models.review import Review
 from app.models.user import utcnow
 
 
@@ -38,3 +39,4 @@ class Order(Base):
     state: Mapped[str] = mapped_column(String(2))
     status: Mapped[str] = mapped_column(String(20), default="placed", index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    review: Mapped[Review | None] = relationship(lazy="selectin", uselist=False)

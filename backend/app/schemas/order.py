@@ -5,6 +5,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from app.schemas.review import ReviewRead
+
 
 class OrderInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
@@ -38,6 +40,7 @@ class OrderRead(BaseModel):
     state: str
     status: str
     created_at: datetime
+    review: ReviewRead | None = None
 
     @computed_field
     @property

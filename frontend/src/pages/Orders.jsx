@@ -1,6 +1,7 @@
 import { MapPin, Package, Truck } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "react-router-dom";
+import { ReviewForm } from "../components/Reviews";
 import { Empty, Feedback, Pagination, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -155,6 +156,9 @@ export function Orders() {
                     )
                   )}
                 </div>
+                {user.role === "customer" && order.status === "completed" && (
+                  <ReviewForm order={order} onSaved={resource.reload} />
+                )}
                 {confirmCancel === order.id && (
                   <div className="cancel-prompt">
                     <p>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { PaymentMethods } from "../components/PaymentMethods";
 import { Avatar, ProductPhoto } from "../components/ProductPhoto";
+import { ProductReviews, RatingSummary } from "../components/Reviews";
 import { Feedback, Field, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
@@ -19,7 +20,13 @@ export function ProductDetail() {
       </Link>
       <ResourceState resource={resource}>
         {resource.data && (
-          <Purchase key={resource.data.id} product={resource.data} />
+          <>
+            <Purchase key={resource.data.id} product={resource.data} />
+            <ProductReviews
+              key={resource.data.id}
+              productId={resource.data.id}
+            />
+          </>
         )}
       </ResourceState>
     </div>
@@ -72,6 +79,10 @@ export function Purchase({ product }) {
           {categories[product.category]} · DIRETO DO CAMPO
         </span>
         <h1>{product.name}</h1>
+        <RatingSummary
+          average={product.average_rating}
+          count={product.review_count}
+        />
         <p className="detail-description">{product.description}</p>
         <div className="producer-line">
           <Avatar
