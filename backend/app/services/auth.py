@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import DomainError
 from app.core.security import DUMMY_HASH, hash_token, new_token, password_hasher
-from app.models.user import LoginSession, User, utcnow
+from app.models.user import LoginSession, ProducerPaymentMethod, User, utcnow
 from app.repositories.users import UserRepository
-from app.schemas.user import LoginInput, ProfileInput, RegisterInput
+from app.schemas.user import LoginInput, ProfileUpdate, RegisterInput
 
 
 class AuthService:
@@ -46,8 +46,17 @@ class AuthService:
         self.db.commit()
         return user, token
 
-    def update_profile(self, user: User, data: ProfileInput) -> User:
-        for key, value in data.model_dump().items():
+    def update_profile(self, user: User, data: ProfileUpdate) -> User:
+        if data.payment_methods is not None:
+            if user.role != "producer":
+                raise DomainError(403, "Somente produtores podem definir formas de pagamento.")
+            selected = set(data.payment_methods)
+            existing = {option.method: option for option in user.payment_options}
+            user.payment_options = [
+                existing.get(method) or ProducerPaymentMethod(method=method)
+                for method in sorted(selected)
+            ]
+        for key, value in data.model_dump(exclude={"payment_methods"}).items():
             setattr(user, key, value)
         self.db.commit()
         self.db.refresh(user)

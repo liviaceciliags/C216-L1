@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { paymentMethods } from "../components/PaymentMethods";
 import { PhotoPicker } from "../components/PhotoPicker";
 import { Avatar } from "../components/ProductPhoto";
 import { Feedback, Field, StateField } from "../components/UI";
@@ -18,7 +19,10 @@ export function Profile() {
     setBusy(true);
     setError("");
     setSuccess("");
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const form = new FormData(event.currentTarget);
+    const values = Object.fromEntries(form);
+    if (user.role === "producer")
+      values.payment_methods = form.getAll("payment_methods");
     try {
       setUser(await request("/auth/me", { method: "PATCH", body: values }));
       if (photo !== undefined) {
@@ -96,6 +100,26 @@ export function Profile() {
             rows={4}
           />
         </label>
+        {user.role === "producer" && (
+          <fieldset className="payment-choices" disabled={busy}>
+            <legend>Formas de pagamento aceitas</legend>
+            <p className="muted small-copy">
+              Serão exibidas em todos os seus anúncios. O pagamento continua
+              combinado diretamente com você.
+            </p>
+            {Object.entries(paymentMethods).map(([value, label]) => (
+              <label className="check-field" key={value}>
+                <input
+                  type="checkbox"
+                  name="payment_methods"
+                  value={value}
+                  defaultChecked={user.payment_methods?.includes(value)}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
         <button className="button" type="submit" disabled={busy}>
           {busy ? "Salvando…" : "Salvar perfil"}
         </button>
