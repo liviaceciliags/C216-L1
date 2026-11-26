@@ -1,14 +1,16 @@
+from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.core import dates
 from app.schemas.user import STATES, PaymentMethod
 
 Category = Literal["vegetables", "fruits", "greens", "dairy", "pantry"]
 
 
-class ProductInput(BaseModel):
+class ProductFields(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
     name: str = Field(min_length=2, max_length=100)
     description: str = Field(min_length=10, max_length=1000)
@@ -29,7 +31,20 @@ class ProductInput(BaseModel):
         return value.upper()
 
 
-class ProductRead(ProductInput):
+class ProductInput(ProductFields):
+    harvested_on: date
+    expires_on: date
+
+    @model_validator(mode="after")
+    def valid_dates(self):
+        if self.expires_on < self.harvested_on:
+            raise ValueError("A validade não pode ser anterior à colheita/coleta.")
+        if self.harvested_on > dates.market_today():
+            raise ValueError("A colheita/coleta não pode estar no futuro.")
+        return self
+
+
+class ProductRead(ProductFields):
     model_config = ConfigDict(from_attributes=True)
     id: int
     producer_id: int
@@ -41,3 +56,6 @@ class ProductRead(ProductInput):
     review_count: int = 0
     purchased_from_producer: bool = False
     is_active: bool
+    harvested_on: date | None = None
+    expires_on: date | None = None
+    availability: str = "available"

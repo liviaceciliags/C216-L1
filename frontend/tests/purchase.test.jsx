@@ -17,6 +17,8 @@ const product = {
   state: "MG",
   pickup_address: "Sítio, km 2",
   delivery_available: true,
+  harvested_on: "2020-01-01",
+  expires_on: "2099-01-01",
 };
 
 it("compra envia quantidade e idempotência, nunca preço do navegador", async () => {

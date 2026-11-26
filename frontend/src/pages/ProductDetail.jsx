@@ -6,7 +6,9 @@ import { Avatar, ProductPhoto } from "../components/ProductPhoto";
 import { ProductReviews, RatingSummary } from "../components/Reviews";
 import { Feedback, Field, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
+import { useMarketDay } from "../hooks/useMarketDay";
 import { useResource } from "../hooks/useResource";
+import { displayDate, productAvailability } from "../lib/dates";
 import { categories, money } from "../lib/format";
 import { request } from "../services/api";
 
@@ -34,6 +36,10 @@ export function ProductDetail() {
 }
 
 export function Purchase({ product }) {
+  const today = useMarketDay();
+  const unavailable = ["expired", "pending_dates"].includes(
+    productAvailability(product, today),
+  );
   const { user } = useAuth();
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
@@ -84,6 +90,15 @@ export function Purchase({ product }) {
           count={product.review_count}
         />
         <p className="detail-description">{product.description}</p>
+        <p className="muted small-copy">
+          Colheita/coleta: {displayDate(product.harvested_on)} · Validade:{" "}
+          {displayDate(product.expires_on)}
+        </p>
+        {unavailable && (
+          <p className="notice error">
+            Este anúncio não está mais disponível para compra.
+          </p>
+        )}
         <div className="producer-line">
           <Avatar
             photoUrl={product.producer_photo_url}
@@ -188,13 +203,15 @@ export function Purchase({ product }) {
             <button
               className="button full"
               type="submit"
-              disabled={busy || !product.stock}
+              disabled={busy || !product.stock || unavailable}
             >
-              {busy
-                ? "Confirmando…"
-                : !product.stock
-                  ? "Produto esgotado"
-                  : "Confirmar pedido"}
+              {unavailable
+                ? "Produto indisponível"
+                : busy
+                  ? "Confirmando…"
+                  : !product.stock
+                    ? "Produto esgotado"
+                    : "Confirmar pedido"}
             </button>
           )}
         </form>

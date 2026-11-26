@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, LargeBinary, Numeric, String
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, LargeBinary, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.core import dates
 from app.database import Base
 from app.models.user import utcnow
 
@@ -13,6 +14,11 @@ class Product(Base):
     __table_args__ = (
         CheckConstraint("price > 0", name="product_positive_price"),
         CheckConstraint("stock >= 0", name="product_nonnegative_stock"),
+        CheckConstraint(
+            "(harvested_on IS NULL AND expires_on IS NULL) OR "
+            "(harvested_on IS NOT NULL AND expires_on IS NOT NULL AND expires_on >= harvested_on)",
+            name="product_dates_order",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -27,6 +33,8 @@ class Product(Base):
     state: Mapped[str] = mapped_column(String(2))
     pickup_address: Mapped[str] = mapped_column(String(250))
     delivery_available: Mapped[bool]
+    harvested_on: Mapped[date | None] = mapped_column(Date)
+    expires_on: Mapped[date | None] = mapped_column(Date, index=True)
     is_active: Mapped[bool] = mapped_column(default=True)
     photo_data: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
     photo_version: Mapped[str | None] = mapped_column(String(32))
@@ -37,3 +45,13 @@ class Product(Base):
         return (
             f"/api/products/{self.id}/photo?v={self.photo_version}" if self.photo_version else None
         )
+
+    @property
+    def availability(self) -> str:
+        if not self.is_active:
+            return "inactive"
+        if self.harvested_on is None or self.expires_on is None:
+            return "pending_dates"
+        if self.expires_on < dates.market_today():
+            return "expired"
+        return "available" if self.stock > 0 else "sold_out"

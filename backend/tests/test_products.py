@@ -1,4 +1,8 @@
+from datetime import timedelta
+
 import pytest
+
+from app.core.dates import market_today
 
 PRODUCT = dict(
     name="Tomate da horta",
@@ -11,6 +15,8 @@ PRODUCT = dict(
     state="MG",
     pickup_address="Sítio Esperança, km 2",
     delivery_available=True,
+    harvested_on=market_today().isoformat(),
+    expires_on=(market_today() + timedelta(days=7)).isoformat(),
 )
 
 

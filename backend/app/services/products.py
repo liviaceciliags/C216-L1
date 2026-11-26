@@ -36,7 +36,7 @@ class ProductService:
 
     def get_public(self, product_id: int, viewer: User | None = None) -> ProductRead:
         product = self.repository.get(product_id)
-        if not product or not product.is_active:
+        if not product or product.availability not in {"available", "sold_out"}:
             raise DomainError(404, "Produto não encontrado.")
         if not self.db.get(User, product.producer_id).is_active:
             raise DomainError(404, "Produto não encontrado.")

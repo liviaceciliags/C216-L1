@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { marketToday } from "../../src/lib/dates.js";
 
 const password = "E2e-example-password-123";
 const unique = () => randomUUID().slice(0, 8);
@@ -47,6 +48,13 @@ async function addProduct(page, name) {
   await page.getByLabel("Preço por unidade (R$)").fill("8.50");
   await page.getByLabel("Estoque disponível").fill("10");
   await page.getByLabel("Local de retirada").fill("Sítio de teste, km 2");
+  const today = marketToday();
+  const expiry = new Date(`${today}T12:00:00Z`);
+  expiry.setUTCDate(expiry.getUTCDate() + 7);
+  await page.getByLabel("Data de colheita/coleta").fill(today);
+  await page
+    .getByLabel("Data de validade")
+    .fill(expiry.toISOString().slice(0, 10));
   await page.getByLabel("Disponibilizar entrega nesta cidade").check();
   await page.getByRole("button", { name: "Publicar produto" }).click();
   await expect(page).toHaveURL(/\/producer$/);

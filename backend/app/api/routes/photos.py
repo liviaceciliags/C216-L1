@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
-from app.api.dependencies import current_user, require_role
+from app.api.dependencies import current_user, optional_user, require_role
 from app.core.errors import DomainError
 from app.database import get_db
 from app.models.user import User
@@ -54,11 +54,16 @@ def delete_product_photo(
 
 
 @router.get("/api/products/{product_id}/photo")
-def get_product_photo(product_id: int, db: Session = Depends(get_db)):
+def get_product_photo(
+    product_id: int, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+):
     service = ProductService(db)
-    if not service.get_public(product_id).photo_url:
+    product = service.repository.get(product_id)
+    if not (product and viewer and viewer.role == "producer" and viewer.id == product.producer_id):
+        service.get_public(product_id)
+    if not product or not product.is_active or not product.photo_url:
         raise DomainError(404, "Foto não encontrada.")
-    return Response(service.repository.get(product_id).photo_data, media_type="image/jpeg")
+    return Response(product.photo_data, media_type="image/jpeg")
 
 
 @router.post("/api/auth/me/photo", response_model=UserRead)

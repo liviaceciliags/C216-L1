@@ -19,6 +19,8 @@ const tomato = {
   city: "Santa Rita",
   state: "MG",
   delivery_available: true,
+  harvested_on: "2020-01-01",
+  expires_on: "2099-01-01",
 };
 
 it("carrega produtos da API e busca por nome", async () => {
