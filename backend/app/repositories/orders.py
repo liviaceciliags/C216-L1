@@ -9,6 +9,23 @@ class OrderRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
+    def purchased_producers(self, customer_id: int, producer_ids: list[int]) -> set[int]:
+        return (
+            set(
+                self.db.scalars(
+                    select(Order.producer_id)
+                    .where(
+                        Order.customer_id == customer_id,
+                        Order.producer_id.in_(producer_ids),
+                        Order.status == "completed",
+                    )
+                    .distinct()
+                )
+            )
+            if producer_ids
+            else set()
+        )
+
     def get(self, order_id: int) -> Order | None:
         return self.db.scalar(select(Order).where(Order.id == order_id).with_for_update())
 

@@ -4,6 +4,10 @@ import { MemoryRouter } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { Catalog } from "../src/pages/Catalog";
 
+vi.mock("../src/context/AuthContext", () => ({
+  useAuth: () => ({ user: null }),
+}));
+
 const tomato = {
   id: 1,
   name: "Tomate da horta",
