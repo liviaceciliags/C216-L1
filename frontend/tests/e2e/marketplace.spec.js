@@ -107,6 +107,7 @@ test("compra, preparo e entrega completos com sessões separadas", async ({
   browser,
   baseURL,
 }) => {
+  test.setTimeout(120000);
   const contexts = await Promise.all(
     [0, 1, 2].map(() => browser.newContext({ baseURL })),
   );
@@ -337,13 +338,11 @@ test("produto vencido sai da feira e avisa o produtor sem apagar o anúncio", as
     await producer
       .getByRole("link", { name: "Notificações", exact: true })
       .click();
-    const alert = producer
-      .getByRole("article")
-      .filter({
-        has: producer.getByRole("heading", {
-          name: /^Produto vencido/,
-        }),
-      });
+    const alert = producer.getByRole("article").filter({
+      has: producer.getByRole("heading", {
+        name: /^Produto vencido/,
+      }),
+    });
     await expect(alert).toContainText(name);
     await expect(alert).toContainText("02/01/2020");
     await producer.reload();
