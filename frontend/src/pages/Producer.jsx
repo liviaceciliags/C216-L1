@@ -3,17 +3,16 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ProductPhoto } from "../components/ProductPhoto";
 import { Empty, Feedback, Pagination, ResourceState } from "../components/UI";
-import { useAuth } from "../context/AuthContext";
+import { useMarketDay } from "../hooks/useMarketDay";
 import { useResource } from "../hooks/useResource";
+import { displayDate, productAvailability } from "../lib/dates";
 import { money } from "../lib/format";
 import { request } from "../services/api";
 
 export function Producer() {
-  const { user } = useAuth();
+  const today = useMarketDay();
   const [page, setPage] = useState(0);
-  const resource = useResource(
-    `/products?producer_id=${user.id}&offset=${page * 24}`,
-  );
+  const resource = useResource(`/products/mine?offset=${page * 24}`);
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -54,7 +53,11 @@ export function Producer() {
                 </div>
                 <div className="management-info">
                   <h3>
-                    <Link to={`/products/${product.id}`}>{product.name}</Link>
+                    <Link
+                      to={`/products/${product.id}${["expired", "pending_dates"].includes(productAvailability(product, today)) ? "/edit" : ""}`}
+                    >
+                      {product.name}
+                    </Link>
                   </h3>
                   <p>
                     {money(product.price)} / {product.unit} · Estoque:{" "}
@@ -66,6 +69,22 @@ export function Producer() {
                       ? "Entrega e retirada"
                       : "Retirada"}
                   </small>
+                  <p className="muted small-copy">
+                    Colheita/coleta: {displayDate(product.harvested_on)} ·
+                    Validade: {displayDate(product.expires_on)}
+                  </p>
+                  {productAvailability(product, today) === "expired" && (
+                    <p className="notice error">
+                      Vencido — fora da feira. Cadastre um novo anúncio para uma
+                      nova colheita.
+                    </p>
+                  )}
+                  {productAvailability(product, today) === "pending_dates" && (
+                    <p className="notice">
+                      Fora da feira: informe as datas de colheita/coleta e
+                      validade.
+                    </p>
+                  )}
                 </div>
                 {deleting === product.id ? (
                   <div className="confirm-delete">

@@ -4,12 +4,13 @@ import { PhotoPicker } from "../components/PhotoPicker";
 import { Feedback, Field, ResourceState, StateField } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
+import { marketToday } from "../lib/dates";
 import { categories } from "../lib/format";
 import { request } from "../services/api";
 
 export function EditProduct() {
   const { id } = useParams();
-  const resource = useResource(`/products/${id}`);
+  const resource = useResource(`/products/${id}/manage`);
   return (
     <ResourceState resource={resource}>
       {resource.data && <ProductForm product={resource.data} />}
@@ -122,6 +123,27 @@ export function ProductForm({ product }) {
             ))}
           </Field>
         </div>
+        <div className="form-row">
+          <Field
+            label="Data de colheita/coleta"
+            name="harvested_on"
+            type="date"
+            max={marketToday()}
+            defaultValue={product?.harvested_on || ""}
+            required
+          />
+          <Field
+            label="Data de validade"
+            name="expires_on"
+            type="date"
+            defaultValue={product?.expires_on || ""}
+            required
+          />
+        </div>
+        <p className="muted small-copy">
+          A validade deve ser igual ou posterior à colheita/coleta. O produto
+          sai da feira após essa data, no horário de Brasília.
+        </p>
         <div className="form-row">
           <Field
             label="Preço por unidade (R$)"

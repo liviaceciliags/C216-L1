@@ -52,6 +52,28 @@ def list_products(
     ]
 
 
+@router.get("/mine", response_model=list[ProductRead])
+def my_products(
+    user: User = Depends(require_role("producer")),
+    db: Session = Depends(get_db),
+    offset: int = Query(0, ge=0),
+):
+    service = ProductService(db)
+    rows = service.repository.list(producer_id=user.id, include_unavailable=True, offset=offset)
+    summaries = ReviewRepository(db).summaries([product.id for product, _ in rows])
+    return [
+        service.read(product, name, summaries.get(product.id, (None, 0))) for product, name in rows
+    ]
+
+
+@router.get("/{product_id}/manage", response_model=ProductRead)
+def manage_product(
+    product_id: int, user: User = Depends(require_role("producer")), db: Session = Depends(get_db)
+):
+    service = ProductService(db)
+    return service.read(service.owned(product_id, user))
+
+
 @router.get("/{product_id}", response_model=ProductRead)
 def get_product(
     product_id: int, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)

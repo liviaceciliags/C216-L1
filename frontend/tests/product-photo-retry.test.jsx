@@ -47,6 +47,11 @@ it("falha no upload permite tentar novamente sem duplicar o anúncio", async () 
   await user.type(screen.getByLabelText("Preço por unidade (R$)"), "5");
   await user.type(screen.getByLabelText("Estoque disponível"), "10");
   await user.type(screen.getByLabelText("Local de retirada"), "Sitio da feira");
+  await user.type(
+    screen.getByLabelText("Data de colheita/coleta"),
+    "2020-01-01",
+  );
+  await user.type(screen.getByLabelText("Data de validade"), "2099-01-01");
   await user.click(screen.getByRole("button", { name: "Publicar produto" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "dados do produto foram salvos, mas a foto não",

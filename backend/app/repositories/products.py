@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core import dates
 from app.models.product import Product
 from app.models.user import User
 
@@ -24,12 +25,17 @@ class ProductRepository:
         producer_id: int | None = None,
         offset: int = 0,
         limit: int = 24,
+        include_unavailable: bool = False,
     ) -> list[tuple[Product, str]]:
         query = (
             select(Product, User.name)
             .join(User, Product.producer_id == User.id)
             .where(Product.is_active.is_(True), User.is_active.is_(True))
         )
+        if not include_unavailable:
+            query = query.where(
+                Product.harvested_on.is_not(None), Product.expires_on >= dates.market_today()
+            )
         for column, value in ((Product.name, search), (Product.city, city)):
             if value:
                 query = query.where(column.icontains(value, autoescape=True))

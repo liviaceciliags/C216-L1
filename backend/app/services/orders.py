@@ -37,6 +37,10 @@ class OrderService:
             return self.repeated(previous, data)
         if not product or not product.is_active:
             raise DomainError(404, "Produto não encontrado.")
+        if product.availability in {"expired", "pending_dates"}:
+            raise DomainError(
+                409, "Este produto venceu ou está com as datas pendentes. Escolha outro anúncio."
+            )
         if not self.db.get(User, product.producer_id).is_active:
             raise DomainError(409, "Este produtor não está disponível.")
         if data.fulfillment == "delivery":

@@ -16,7 +16,9 @@ import { ProductPhoto } from "../components/ProductPhoto";
 import { RatingSummary } from "../components/Reviews";
 import { Empty, Field, Pagination, ResourceState } from "../components/UI";
 import { useAuth } from "../context/AuthContext";
+import { useMarketDay } from "../hooks/useMarketDay";
 import { useResource } from "../hooks/useResource";
+import { displayDate, productAvailability } from "../lib/dates";
 import { categories, money } from "../lib/format";
 
 const icons = {
@@ -60,6 +62,9 @@ export function ProductCard({ product, showPurchaseHistory = false }) {
           <MapPin size={14} />
           {product.city}, {product.state}
         </p>
+        <p className="muted small-copy">
+          Validade: {displayDate(product.expires_on)}
+        </p>
         <div className="price-row">
           <p>
             <strong>{money(product.price)}</strong>
@@ -92,6 +97,7 @@ export function ProductCard({ product, showPurchaseHistory = false }) {
 }
 
 export function Catalog() {
+  const today = useMarketDay();
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const page = Math.max(0, Number(params.get("page")) || 0);
@@ -99,6 +105,12 @@ export function Catalog() {
   query.delete("page");
   query.set("offset", String(page * 24));
   const resource = useResource(`/products?${query}`);
+  const visibleProducts = resource.data?.filter(
+    (product) =>
+      !["expired", "pending_dates"].includes(
+        productAvailability(product, today),
+      ),
+  );
   function filter(key, value) {
     const next = new URLSearchParams(params);
     value ? next.set(key, value) : next.delete(key);
@@ -262,9 +274,9 @@ export function Catalog() {
           </Field>
         </div>
         <ResourceState resource={resource}>
-          {resource.data?.length ? (
+          {visibleProducts?.length ? (
             <div className="product-grid">
-              {resource.data.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
