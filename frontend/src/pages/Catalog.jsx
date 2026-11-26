@@ -15,6 +15,7 @@ import { Produce } from "../components/Produce";
 import { ProductPhoto } from "../components/ProductPhoto";
 import { RatingSummary } from "../components/Reviews";
 import { Empty, Field, Pagination, ResourceState } from "../components/UI";
+import { useAuth } from "../context/AuthContext";
 import { useResource } from "../hooks/useResource";
 import { categories, money } from "../lib/format";
 
@@ -26,7 +27,7 @@ const icons = {
   pantry: Wheat,
 };
 
-export function ProductCard({ product }) {
+export function ProductCard({ product, showPurchaseHistory = false }) {
   return (
     <article className="product-card">
       <Link
@@ -52,6 +53,9 @@ export function ProductCard({ product }) {
           average={product.average_rating}
           count={product.review_count}
         />
+        {showPurchaseHistory && product.purchased_from_producer && (
+          <p className="purchase-history">Você já comprou deste produtor</p>
+        )}
         <p className="product-location">
           <MapPin size={14} />
           {product.city}, {product.state}
@@ -88,6 +92,7 @@ export function ProductCard({ product }) {
 }
 
 export function Catalog() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const page = Math.max(0, Number(params.get("page")) || 0);
   const query = new URLSearchParams(params);
@@ -260,7 +265,11 @@ export function Catalog() {
           {resource.data?.length ? (
             <div className="product-grid">
               {resource.data.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  showPurchaseHistory={user?.role === "customer"}
+                />
               ))}
             </div>
           ) : (

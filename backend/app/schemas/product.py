@@ -39,4 +39,5 @@ class ProductRead(ProductInput):
     payment_methods: list[PaymentMethod] = Field(default_factory=list)
     average_rating: float | None = None
     review_count: int = 0
+    purchased_from_producer: bool = False
     is_active: bool

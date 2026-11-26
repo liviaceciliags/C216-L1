@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import require_role
+from app.api.dependencies import optional_user, require_role
 from app.database import get_db
 from app.models.user import User
+from app.repositories.orders import OrderRepository
 from app.repositories.reviews import ReviewRepository
 from app.schemas.product import ProductInput, ProductRead
 from app.services.products import ProductService
@@ -22,6 +23,7 @@ def list_products(
     offset: int = Query(0, ge=0),
     limit: int = Query(24, ge=1, le=100),
     db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
 ):
     service = ProductService(db)
     rows = service.repository.list(
@@ -35,14 +37,26 @@ def list_products(
         limit=limit,
     )
     summaries = ReviewRepository(db).summaries([product.id for product, _ in rows])
+    purchased = (
+        OrderRepository(db).purchased_producers(
+            viewer.id, [product.producer_id for product, _ in rows]
+        )
+        if viewer and viewer.role == "customer"
+        else set()
+    )
     return [
-        service.read(product, name, summaries.get(product.id, (None, 0))) for product, name in rows
+        service.read(
+            product, name, summaries.get(product.id, (None, 0)), product.producer_id in purchased
+        )
+        for product, name in rows
     ]
 
 
 @router.get("/{product_id}", response_model=ProductRead)
-def get_product(product_id: int, db: Session = Depends(get_db)):
-    return ProductService(db).get_public(product_id)
+def get_product(
+    product_id: int, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+):
+    return ProductService(db).get_public(product_id, viewer)
 
 
 @router.post("", response_model=ProductRead, status_code=201)

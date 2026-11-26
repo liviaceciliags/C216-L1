@@ -30,13 +30,18 @@ function Protected({ children, requiredRole }) {
 }
 
 export function App() {
+  const { user } = useAuth();
+  const viewerKey = user?.id ?? "visitor";
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Catalog />} />
+        <Route index element={<Catalog key={viewerKey} />} />
         <Route path="login" element={<Auth key="login" />} />
         <Route path="register" element={<Auth key="register" register />} />
-        <Route path="products/:id" element={<ProductDetail />} />
+        <Route
+          path="products/:id"
+          element={<ProductDetail key={viewerKey} />}
+        />
         <Route
           path="products/new"
           element={

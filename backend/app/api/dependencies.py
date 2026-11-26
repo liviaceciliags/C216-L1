@@ -7,9 +7,12 @@ from app.models.user import User
 from app.repositories.users import UserRepository
 
 
-def current_user(request: Request, db: Session = Depends(get_db)) -> User:
+def optional_user(request: Request, db: Session = Depends(get_db)) -> User | None:
     token = request.cookies.get(COOKIE_NAME)
-    user = UserRepository(db).by_token(hash_token(token)) if token else None
+    return UserRepository(db).by_token(hash_token(token)) if token else None
+
+
+def current_user(user: User | None = Depends(optional_user)) -> User:
     if not user:
         raise HTTPException(401, "Faça login para continuar.")
     return user

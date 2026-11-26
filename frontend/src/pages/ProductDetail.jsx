@@ -98,6 +98,11 @@ export function Purchase({ product }) {
           </div>
         </div>
         <p className="detail-price">
+          {user?.role === "customer" && product.purchased_from_producer && (
+            <span className="purchase-history">
+              Você já comprou deste produtor
+            </span>
+          )}
           {money(product.price)}
           <span> / {product.unit}</span>
         </p>
@@ -168,8 +173,7 @@ export function Purchase({ product }) {
             </strong>
           </div>
           <p className="muted small-copy">
-            Pagamento combinado com o produtor. Não há cobrança online nem frete
-            cobrado pela plataforma neste MVP.
+            Pagamento combinado com o produtor.
           </p>
           <PaymentMethods methods={product.payment_methods} />
           {!user ? (
