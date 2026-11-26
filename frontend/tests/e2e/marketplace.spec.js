@@ -341,8 +341,7 @@ test("produto vencido sai da feira e avisa o produtor sem apagar o anúncio", as
       .getByRole("article")
       .filter({
         has: producer.getByRole("heading", {
-          name: "Produto vencido",
-          exact: true,
+          name: /^Produto vencido/,
         }),
       });
     await expect(alert).toContainText(name);
