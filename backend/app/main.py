@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.notifications import router as notifications_router
 from app.api.routes.orders import router as orders_router
 from app.api.routes.photos import router as photos_router
 from app.api.routes.products import router as products_router
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     application.include_router(admin_router)
     application.include_router(products_router)
     application.include_router(orders_router)
+    application.include_router(notifications_router)
     application.include_router(photos_router)
     application.include_router(reviews_router)
     application.add_middleware(

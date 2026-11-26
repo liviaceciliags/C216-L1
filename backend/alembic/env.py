@@ -3,6 +3,7 @@ from sqlalchemy import create_engine, pool
 from alembic import context
 from app.core.config import get_settings
 from app.database import Base
+from app.models.notification import Notification  # noqa: F401
 from app.models.order import Order  # noqa: F401
 from app.models.product import Product  # noqa: F401
 from app.models.user import LoginSession, User  # noqa: F401

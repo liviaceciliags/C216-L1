@@ -16,6 +16,7 @@ from test_products import PRODUCT
 from alembic import command
 from app.core.errors import DomainError
 from app.database import Base
+from app.models.notification import Notification
 from app.models.order import Order
 from app.models.product import Product
 from app.models.user import User
@@ -65,7 +66,7 @@ def test_migrations_match_models_and_can_be_reapplied(postgres_engine):
     migrate(postgres_engine, "base", downgrade=True)
     migrate(postgres_engine, "head")
     with postgres_engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "007"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "008"
 
 
 def setup_purchase(engine):
@@ -110,6 +111,9 @@ def test_incremental_migrations_preserve_existing_marketplace(postgres_engine):
         assert product.name == PRODUCT["name"]
         assert product.stock == 0
         assert product.photo_url is None
+        assert product.harvested_on is None
+        assert product.expires_on is None
+        assert product.availability == "pending_dates"
         assert db.get(User, customer_id).payment_methods == []
         assert db.get(Order, order_id).review is None
         assert db.get(Order, order_id).quantity == 1
@@ -148,3 +152,4 @@ def test_concurrent_purchase_prevents_overselling(postgres_engine, same_request)
     with Session(postgres_engine) as db:
         assert db.get(Product, product_id).stock == 0
         assert len(list(db.scalars(select(Order)))) == 1
+        assert len(list(db.scalars(select(Notification)))) == 2

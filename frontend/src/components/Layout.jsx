@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { NotificationBell } from "./NotificationBell";
 import { Avatar } from "./ProductPhoto";
 import { Feedback } from "./UI";
 
@@ -70,6 +71,7 @@ export function Layout() {
                   <MapPin size={17} />
                   {user.city}, {user.state}
                 </span>
+                <NotificationBell key={user.id} />
                 <Link to="/profile" aria-label="Meu perfil">
                   <Avatar photoUrl={user.photo_url} name={user.name} />
                 </Link>

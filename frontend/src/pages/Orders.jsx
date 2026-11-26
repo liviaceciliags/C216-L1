@@ -11,7 +11,11 @@ import { request } from "../services/api";
 export function Orders() {
   const { user } = useAuth();
   const location = useLocation();
-  const [tab, setTab] = useState("mine");
+  const [tab, setTab] = useState(() =>
+    new URLSearchParams(location.search).get("tab") === "available"
+      ? "available"
+      : "mine",
+  );
   const [page, setPage] = useState(0);
   const available = user.role === "courier" && tab === "available";
   const resource = useResource(
