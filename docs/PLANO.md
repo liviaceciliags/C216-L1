@@ -35,6 +35,9 @@ Cada incremento deve ser implementado, testado e commitado antes do próximo. Os
 10. `feat/fotos-produtos-perfis`: foto anexada ou capturada, capa do anúncio e avatar.
 11. `feat/formas-pagamento`: cartão, Pix e dinheiro declarados pelo produtor.
 12. `feat/avaliacoes-compras`: avaliação verificada por pedido concluído e consulta pública.
+13. `feat/historico-produtor`: identificação privada de produtores com compras concluídas.
+14. `feat/validade-produtos`: datas reais de colheita/coleta e validade, ocultação de vencidos e preservação de anúncios legados.
+15. `feat/central-notificacoes`: central privada e persistente para pedidos, entregas e disponibilidade, com leitura e testes entre os perfis.
 13. `test/incrementos-marketplace`: E2E dos incrementos e preservação de dados nas migrações.
 
 ## Escopo do MVP
@@ -63,6 +66,8 @@ erDiagram
 Restrições no banco: chaves estrangeiras, e-mail único, papéis/estados permitidos, preço positivo, quantidade positiva e estoque não negativo. Atualização de estoque deve ser atômica. Permissões dependem do usuário autenticado e da propriedade do recurso, nunca de um ID de usuário enviado pelo cliente.
 
 Incrementos: `users` e `products` recebem foto binária opcional com versão, carregada separadamente. `producer_payment_methods` usa chave composta de produtor e método, restrito a `card`, `pix` e `cash`. `reviews` usa o pedido como chave primária/estrangeira, nota entre 1 e 5, comentário e data; cliente e produto são obtidos do pedido. Migrações incrementais preservam os registros existentes. Fotos são validadas e recodificadas; avaliações exigem propriedade da compra e estado concluído no servidor.
+
+`products.harvested_on` e `expires_on` usam DATE, com restrição de ordem no banco e validação de colheita não futura na API. São nulos apenas para anúncios legados pendentes; novos cadastros e edições exigem ambos. O estado de validade é calculado no fuso de Brasília, sem depender de um processo agendado. `notifications` contém destinatário, chave de evento, título, mensagem, caminho interno, leitura e data. A chave única por destinatário/evento impede duplicação, inclusive em consultas simultâneas. Eventos de pedido são gravados na mesma transação da mudança de estado. Consultas e alterações de leitura filtram pelo usuário autenticado.
 
 ## Segurança e convenções
 

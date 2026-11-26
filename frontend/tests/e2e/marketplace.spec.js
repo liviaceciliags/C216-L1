@@ -147,6 +147,7 @@ test("compra, preparo e entrega completos com sessões separadas", async ({
     await expect(
       customerOrder.getByRole("button", { name: "Avaliar compra" }),
     ).toHaveCount(0);
+    await register(courier, "courier");
     await producer.goto("/orders");
     const producerOrder = producer
       .getByRole("article")
@@ -159,11 +160,12 @@ test("compra, preparo e entrega completos com sessões separadas", async ({
       .getByRole("button", { name: "Marcar como pronto" })
       .click();
     await expect(producerOrder).toContainText("Pronto");
-    await register(courier, "courier");
-    await courier.goto("/orders");
-    await courier
-      .getByRole("button", { name: "Disponíveis na região" })
-      .click();
+    await courier.goto("/notifications");
+    const deliveryNotice = courier
+      .getByRole("article")
+      .filter({ hasText: "Nova entrega na sua região" });
+    await expect(deliveryNotice).toBeVisible();
+    await deliveryNotice.getByRole("link", { name: "Ver detalhes" }).click();
     await courier
       .getByRole("article")
       .filter({ hasText: name })
@@ -193,11 +195,46 @@ test("compra, preparo e entrega completos com sessões separadas", async ({
     await expect(
       customerOrder.getByRole("button", { name: "Avaliar compra" }),
     ).toHaveCount(0);
+    await customer.goto(productUrl);
+    await expect(
+      customer.getByText("Você já comprou deste produtor"),
+    ).toBeVisible();
+    await customer.goto("/");
+    await customer.getByLabel("Buscar produtos").fill(name);
+    await customer.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(
+      customer.getByText("Você já comprou deste produtor"),
+    ).toBeVisible();
+    for (const actor of [customer, producer, courier]) {
+      await actor.goto("/notifications");
+      await expect(
+        actor.getByRole("heading", { name: "Pedido concluído" }),
+      ).toBeVisible();
+      await actor
+        .getByRole("button", { name: "Marcar todas como lidas" })
+        .click();
+      await expect(actor.getByText("0 não lidas")).toBeVisible();
+      await actor.reload();
+      await expect(actor.getByText("0 não lidas")).toBeVisible();
+    }
+    await customer.setViewportSize({ width: 390, height: 844 });
+    await customer.screenshot({
+      path: test.info().outputPath("central-notificacoes-mobile.png"),
+      fullPage: true,
+    });
+    expect(
+      await customer.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
     await courier.goto(productUrl);
     await expect(
       courier.getByText("Colheita fresca, compra excelente!"),
     ).toBeVisible();
     await expect(courier.getByText("5,0 de 5 · 1 avaliação")).toBeVisible();
+    await expect(
+      courier.getByText("Você já comprou deste produtor"),
+    ).toHaveCount(0);
     await courier.screenshot({
       path: test.info().outputPath("produto-com-avaliacao.png"),
       fullPage: true,
@@ -278,4 +315,60 @@ test("catálogo funciona em celular sem rolagem horizontal", async ({
     scroll: document.documentElement.scrollWidth,
   }));
   expect(sizes.scroll).toBeLessThanOrEqual(sizes.width);
+});
+test("produto vencido sai da feira e avisa o produtor sem apagar o anúncio", async ({
+  browser,
+  baseURL,
+}) => {
+  const producerContext = await browser.newContext({ baseURL });
+  const customerContext = await browser.newContext({ baseURL });
+  const producer = await producerContext.newPage();
+  const customer = await customerContext.newPage();
+  try {
+    const name = `Alface ${unique()}`;
+    await register(producer, "producer");
+    const productUrl = await addProduct(producer, name);
+    await producer.goto(`${productUrl}/edit`);
+    await producer.getByLabel("Data de colheita/coleta").fill("2020-01-01");
+    await producer.getByLabel("Data de validade").fill("2020-01-02");
+    await producer.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(producer).toHaveURL(/\/producer$/);
+    await expect(producer.getByText(/Vencido — fora da feira/)).toBeVisible();
+    await producer
+      .getByRole("link", { name: "Notificações", exact: true })
+      .click();
+    const alert = producer
+      .getByRole("article")
+      .filter({
+        has: producer.getByRole("heading", {
+          name: "Produto vencido",
+          exact: true,
+        }),
+      });
+    await expect(alert).toContainText(name);
+    await expect(alert).toContainText("02/01/2020");
+    await producer.reload();
+    await expect(alert).toHaveCount(1);
+    await alert.getByRole("link", { name: "Ver detalhes" }).click();
+    await expect(producer.getByLabel("Data de validade")).toHaveValue(
+      "2020-01-02",
+    );
+    await customer.goto("/");
+    await customer.getByLabel("Buscar produtos").fill(name);
+    await customer.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(
+      customer.getByRole("article").filter({ hasText: name }),
+    ).toHaveCount(0);
+    await customer.goto(productUrl);
+    await expect(customer.getByRole("alert")).toContainText(
+      "Produto não encontrado",
+    );
+    await producer.screenshot({
+      path: test.info().outputPath("produto-vencido-editavel.png"),
+      fullPage: true,
+    });
+  } finally {
+    await producerContext.close();
+    await customerContext.close();
+  }
 });

@@ -25,7 +25,17 @@ Cada pedido contém um produto e uma quantidade. Na entrega, a cidade/UF do clie
 - Em **Meus pedidos**, o cliente pode **Avaliar compra** após o pedido chegar a **Concluído**. Uma nota inteira de 1 a 5 e um comentário opcional de até 1000 caracteres ficam vinculados à compra. Há uma avaliação por pedido, protegida também por chave primária no banco. Não é possível avaliar compra de outra pessoa, cancelada ou ainda em andamento.
 - A feira mostra média e quantidade de avaliações. O detalhe do produto lista comentários paginados, nota, primeiro nome e foto do cliente, identificando a compra verificada. E-mail, endereço e identificador do cliente não são publicados. Avaliações publicadas não possuem edição neste incremento.
 
-As migrações `004`–`006` acrescentam fotos, pagamentos aceitos e avaliações, sem apagar os cadastros, anúncios e pedidos existentes. Para atualizar uma instalação, execute `docker compose up --build -d --wait`; não remova o volume PostgreSQL.
+As migrações `004`–`008` acrescentam fotos, pagamentos aceitos, avaliações, datas dos produtos e notificações, sem apagar os cadastros, anúncios e pedidos existentes. Para atualizar uma instalação, execute `docker compose up --build -d --wait`; não remova o volume PostgreSQL.
+
+## Histórico, validade e notificações
+
+- O cliente vê **Você já comprou deste produtor** na feira e no anúncio quando possui pelo menos um pedido concluído daquele produtor. Pedidos cancelados ou em andamento não contam. A informação é privada: visitantes e outras contas não recebem o histórico do cliente.
+- O produtor informa **Data de colheita/coleta** e **Data de validade** ao criar ou editar um anúncio. A colheita não pode estar no futuro e a validade não pode preceder a colheita. O produto fica disponível até o fim da validade no fuso **America/Sao_Paulo**; a API impede novas compras a partir do dia seguinte.
+- Produtos vencidos saem da vitrine e da consulta pública, mas continuam na área do produtor com aviso. Pedidos existentes e seu histórico são preservados. Para uma nova colheita, cadastre um novo anúncio com suas datas reais.
+- **Anúncios cadastrados antes deste incremento ficam fora da vitrine até o produtor preencher as datas.** Nenhuma data é inventada pela migração. Abra **Meus produtos → Editar** para completá-las.
+- O sino abre a central privada de **Notificações**. Cliente e produtor recebem as mudanças do pedido; o entregador recebe as mudanças das entregas assumidas. Entregadores ativos na mesma cidade/UF também recebem aviso quando um pedido fica pronto para entrega.
+- A central inclui avisos de vencimento, de datas pendentes para o produtor e de mudanças de disponibilidade de anúncios. Clientes e entregadores envolvidos em pedidos em andamento também são avisados quando o produto vence. Os avisos ficam persistidos, podem ser marcados individualmente ou todos como lidos e não se repetem a cada consulta.
+- Com a conta aberta, as notificações são consultadas a cada 30 segundos e ao retornar à janela. Os avisos de vencimento e de datas pendentes são gerados na próxima consulta da conta, inclusive após um período offline. A retirada de produtos vencidos da vitrine e o bloqueio de compra independem dessa consulta. Este recurso é interno ao site; não envia e-mails ou notificações push.
 
 ## Tecnologias e organização
 
@@ -150,7 +160,7 @@ O último comando (`make e2e`) usa exclusivamente o projeto Compose `feira-e2e`,
 
 Testes comuns do backend usam SQLite em memória para isolamento. Com `TEST_DATABASE_URL`, testes adicionais verificam migrações reais, preservação dos dados anteriores e concorrência PostgreSQL em schema aleatório, removido ao final. O CI fornece o PostgreSQL; SQLite não é utilizado pela aplicação entregue.
 
-Playwright cobre CRUD e fotos persistidos após recarregar, câmera com dispositivo simulado, pagamentos aceitos, compra/preparo/entrega, publicação e consulta de avaliações com sessões separadas e layout mobile. Vitest/Testing Library cobrem carregamento, resultado vazio, conexão, login, cadastro, compra, fotos, pagamentos e avaliações. A captura usa câmera simulada nos testes; nenhum teste acessa a câmera física do usuário.
+Playwright cobre CRUD e fotos persistidos após recarregar, câmera com dispositivo simulado, pagamentos aceitos, compra/preparo/entrega, avaliações com sessões separadas, histórico privado de compras, notificações nos três perfis, vencimento de anúncios e layout mobile. Vitest/Testing Library cobrem carregamento, resultado vazio, conexão, login, cadastro, compra, fotos, pagamentos, avaliações, datas e leitura de notificações. Pytest inclui validade inclusiva, produtos legados, autorização dos avisos, deduplicação e migrações/concorrência em PostgreSQL real. A captura usa câmera simulada nos testes; nenhum teste acessa a câmera física do usuário.
 
 | Make | Finalidade |
 | --- | --- |
