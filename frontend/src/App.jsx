@@ -5,6 +5,7 @@ import { useAuth } from "./context/AuthContext";
 import { Admin } from "./pages/Admin";
 import { Auth } from "./pages/Auth";
 import { Catalog } from "./pages/Catalog";
+import { Notifications } from "./pages/Notifications";
 import { Orders } from "./pages/Orders";
 import { Producer } from "./pages/Producer";
 import { ProductDetail } from "./pages/ProductDetail";
@@ -87,6 +88,14 @@ export function App() {
           element={
             <Protected requiredRole="admin">
               <Admin />
+            </Protected>
+          }
+        />
+        <Route
+          path="notifications"
+          element={
+            <Protected>
+              <Notifications key={viewerKey} />
             </Protected>
           }
         />

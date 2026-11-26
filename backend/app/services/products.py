@@ -7,6 +7,7 @@ from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
 from app.repositories.reviews import ReviewRepository
 from app.schemas.product import ProductInput, ProductRead
+from app.services.notifications import NotificationService
 
 
 class ProductService:
@@ -64,11 +65,16 @@ class ProductService:
 
     def update(self, product_id: int, data: ProductInput, user: User) -> ProductRead:
         product = self.owned(product_id, user)
+        before = product.availability
         for key, value in data.model_dump().items():
             setattr(product, key, value)
+        NotificationService(self.db).product_changed(product, before)
         self.db.commit()
         return self.read(product)
 
     def delete(self, product_id: int, user: User) -> None:
-        self.owned(product_id, user).is_active = False
+        product = self.owned(product_id, user)
+        before = product.availability
+        product.is_active = False
+        NotificationService(self.db).product_changed(product, before)
         self.db.commit()

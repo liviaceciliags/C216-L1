@@ -9,6 +9,7 @@ from app.models.user import User
 from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
 from app.schemas.order import OrderInput
+from app.services.notifications import NotificationService
 
 
 class OrderService:
@@ -80,6 +81,8 @@ class OrderService:
         )
         self.db.add(order)
         try:
+            self.db.flush()
+            NotificationService(self.db).order_changed(order)
             self.db.commit()
         except IntegrityError:
             self.db.rollback()
@@ -129,6 +132,7 @@ class OrderService:
             order.status = "completed"
         else:
             raise DomainError(409, "Ação incompatível com o estado atual do pedido.")
+        NotificationService(self.db).order_changed(order)
         self.db.commit()
         self.db.refresh(order)
         return order
