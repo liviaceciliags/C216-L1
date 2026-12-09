@@ -184,17 +184,6 @@ Login/cadastro têm limite de 30 solicitações por IP/minuto em memória, adequ
 
 Estoque e pedido são atualizados na mesma transação, com bloqueio e atualização condicional. Uma chave de idempotência evita duplicar compras repetidas. Cancelamento só é permitido antes do estado `ready` e restitui estoque uma vez. O entregador só assume pedidos prontos na sua região.
 
-## Histórico e entrega acadêmica
-
-Cada incremento foi desenvolvido em sua branch e integrado em `projeto-final`. Consulte [contribuição](CONTRIBUTING.md), [plano](docs/PLANO.md), [design](docs/DESIGN.md) e [roteiro de vídeo](docs/ROTEIRO_VIDEO.md).
-
-- [PR de avaliação #1](https://github.com/liviaceciliags/Projeto-Final---C216/pull/1): manter aberto, sem merge em `main`.
-- [GitHub Actions](https://github.com/liviaceciliags/Projeto-Final---C216/actions): conferir os três jobs do commit mais recente.
-- Vídeo: **pendente de gravação e inclusão do link pelo aluno**.
-- Prazo no PDF: **28/11/2026**; enviar links do repositório/PR e vídeo na atividade do Teams.
-
-O aluno deve revisar e compreender a implementação e narrar sua própria demonstração. O vídeo não foi gravado e nenhuma entrega foi enviada ao Teams.
-
-### Ambiente de validação
-
-Ruff, Biome, build e testes são executados durante os incrementos. PostgreSQL e Docker Compose são validados no CI e podem ser testados localmente. O problema inicial de instalação do WSL nesta máquina foi resolvido; banco, API e frontend iniciaram com estado saudável no Docker Desktop.
+- [PR de avaliação #1]([https://github.com/liviaceciliags/C216-L1/pull/8](https://github.com/liviaceciliags/C216-L1/pull/8)): manter aberto, sem merge em `main`.
+- [GitHub Actions](https://github.com/liviaceciliags/C216-L1/actions): conferir os três jobs do commit mais recente.
+- Vídeo: [Vídeo YouTube - Feira da Terra](https://youtu.be/hOmV1nX7quo)
